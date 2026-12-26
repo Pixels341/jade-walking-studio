@@ -9,7 +9,7 @@ import { cover, whole } from '../shown.js';
 import { grow, Scalp } from './grow.js';
 import { heads } from './heads.js';
 import { under } from './cut.js';
-import { ears, neckband, scalp } from './scalp.js';
+import { ears, lining, scalp } from './scalp.js';
 import { styleById } from './styles.js';
 
 const { max, min, abs } = Math, V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), BODY = ['neck', 'upperChest', 'chest', 'spine', 'hips'], ARMS = ['left', 'right'].map((s) => ['UpperArm', 'LowerArm', 'Hand'].map((n) => s + n));
@@ -29,8 +29,10 @@ export class Hairdo {
   bare(h, on) {
     this.meshes.forEach((o, k) => { if (/ hair (strands|under-layer)$/.test([o.material].flat()[0].name) || h.hide.includes(k)) { o.visible = !on; o.userData.off = on; } const gone = h.drop[k], under = !!whole(o).userData.under; cover(o, 'hair', on && (gone || under) ? { key: 'hair', gone, under } : null); });
   }
-  /** Finds out, once for every shape, which of its points lie under the new skin. */
-  *covered(h, H) { const v = V(), deep = -h.net.deep - .03; for (const o of this.meshes) { const m = [o.material].flat()[0], g = whole(o); if (!o.isSkinnedMesh || g.userData.under !== undefined || !m.isMeshStandardMaterial || !/\|cut/.test(m.customProgramCacheKey())) continue; g.userData.under = yield* under(g.attributes.position, h, (p, i) => { v.fromBufferAttribute(p, i).applyMatrix4(o.bindMatrix); if (v.y < H.y + h.net.at[1] + deep) return null; return h.net.into([v.x - H.x, v.y - H.y, v.z - H.z]); }); } }
+  /** Finds out, once for every shape, which of its points lie under the new skin. Clothes never do: a collar stands around the neck and is seen. */
+  *covered(h, H) { const v = V(), deep = -h.net.deep - .03; for (const o of this.meshes) { const m = [o.material].flat()[0], g = whole(o); if (!o.isSkinnedMesh || g.userData.under !== undefined || !m.isMeshStandardMaterial || / body\b/.test(m.name) || !/\|cut/.test(m.customProgramCacheKey())) continue; g.userData.under = yield* under(g.attributes.position, h, (p, i) => { v.fromBufferAttribute(p, i).applyMatrix4(o.bindMatrix); if (v.y < H.y + h.net.at[1] + deep) return null; return h.net.into([v.x - H.x, v.y - H.y, v.z - H.z]); }); } }
+  /** In an outfit: then nobody looks down into their own collar. */
+  get dressed() { return this.body.scene.children.some((o) => o.name === 'Outfit'); }
   /** Where the model lies while its points are bound: some models are stored lower than they stand. */
   get lie() { if (!this.lying) { const { bones, rest } = this.body, o = this.meshes.find((m) => m.skeleton?.bones.includes(bones.head)), k = o.skeleton; this.lying = rest.head.clone().multiply(k.boneInverses[k.bones.indexOf(bones.head)]).multiply(o.bindMatrix.clone().invert()); } return this.lying; }
   /** id: '' = their own hair. settle: gets things ready for drawing before they are seen. */
@@ -46,7 +48,7 @@ export class Hairdo {
     const u = { hSway: { value: V() }, hGust: { value: V() }, hSpin: { value: V() }, hCrown: { value: V() }, hTime: { value: 0 } }, parts = [], put = (g, m, name, k = small, shade = false) => { const o = new THREE.SkinnedMesh(g, m); o.name = name; o.userData.hairdo = true; o.bind(k, new THREE.Matrix4()); o.frustumCulled = false; o.receiveShadow = true; o.castShadow = shade; parts.push(o); return o; };
     /* the edge writes its depth, though it is see-through: below its full part there is nothing, and the picture's shading (photo.js) would take that for a deep hole and paint it black */
     const env = this.like()?.envMapIntensity ?? 1, skin = (rim) => near(rim ? .0012 : 0, soft(new THREE.MeshStandardMaterial({ name: 'Hair scalp skin', vertexColors: true, roughness: 1, envMapIntensity: env, transparent: rim, polygonOffset: rim, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
-    const skins = scalp(h, H, made.root, style.scalp ?? .6).map((g, i) => put(g, skin(i === 1), 'Hair scalp', small, i === 0)); put(ears(h, all.ear, H, EARS[h.id]), skin(false), 'Hair ears', small, true); if (h.band) put(neckband(h, H), new THREE.MeshStandardMaterial({ name: 'Hair neckband', vertexColors: true, roughness: .92, side: THREE.DoubleSide }), 'Hair neckband');
+    const skins = scalp(h, H, made.root, style.scalp ?? .6).map((g, i) => put(g, skin(i === 1), 'Hair scalp', small, i === 0)); put(ears(h, all.ear, H, EARS[h.id]), skin(false), 'Hair ears', small, true); if (h.lining) put(lining(h, H, no('neck'), max(no('upperChest'), no('chest'))), new THREE.MeshStandardMaterial({ name: 'Hair lining', color: new THREE.Color(...h.lining.col).multiplyScalar(1.8), roughness: 1, envMapIntensity: env, side: THREE.DoubleSide }), 'Hair lining', skeleton).visible = !this.dressed;
     const look = (name, more = {}) => { const m = new THREE.MeshPhysicalMaterial({ name, vertexColors: true, roughness: style.gloss ?? .46, ior: 1.46, anisotropy: .78, envMapIntensity: env, side: THREE.DoubleSide, ...more }); strands(m); const was = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = (s, r) => { was.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0')); }; m.customProgramCacheKey = () => key + '|both'; return m; };   // a strand has no back: it is lit the same from both sides
     { const m = look('Hair new'), was = m.onBeforeCompile, long = !!made.chains.length && !!h.hull; let hull = null; if (long) { hull = hulls.get(h.id); if (!hull) hulls.set(h.id, hull = hullOf(h.hull, { spine: BODY.slice(1).map(no), arms: ARMS.map((a) => a.map(no)), soft: [-1, -1] }, H.y - .008)); hull = { ...hull, hSpine: { value: new THREE.Vector4(...BODY.slice(1).map(no)) }, hBone: { value: ARMS.map((a) => V(...a.map(no))) } }; }
       m.onBeforeCompile = (s, r) => { was.call(m, s, r); Object.assign(s.uniforms, u); hullInto(s, hull, MOVE); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + SWAY); }; m.customProgramCacheKey = () => 'hair-new' + long; const strandsOf = put(made.g, m, 'Hair new', skeleton, true); strandsOf.onBeforeRender = () => { if (this.u) this.live(); }; }
@@ -55,7 +57,7 @@ export class Hairdo {
     const dirt = this.body.dirt?.(); if (dirt?.u) for (const o of parts) soil(o.material, dirt.u); const box = new THREE.Group(); box.userData.hairdo = true; box.add(...parts); 
     const mesh = parts.find((o) => o.name === 'Hair new'); this.paint(mesh, skins, h, made.root, style, color); if (settle) { box.visible = false; scene.add(box); await Promise.resolve(settle(box)).catch(() => {}); if (turn !== this.turn) { box.removeFromParent(); this.free(parts); return; } box.visible = true; } else scene.add(box);
     // ready: now all at once
-    const joints = [...(this.body.manager?.joints ?? [])], center = joints[0]?.center ?? null; this.drop(); this.tint(''); this.bare(h, true); this.worn = kept; kept.worn++; tidy(); this.box = box; this.parts = parts; this.strands = mesh; this.skins = skins; this.u = u; this.h = h; this.root = made.root; this.style = id; this.color = color; this.hang(links, made.chains.map((c) => c.length), style.joints, center);
+    const joints = [...(this.body.manager?.joints ?? [])], center = joints[0]?.center ?? null; this.drop(); this.tint(''); this.bare(h, true); this.worn = kept; kept.worn++; tidy(); this.box = box; this.parts = parts; this.strands = mesh; this.inside = parts.find((o) => o.name === 'Hair lining'); this.skins = skins; this.u = u; this.h = h; this.root = made.root; this.style = id; this.color = color; this.hang(links, made.chains.map((c) => c.length), style.joints, center);
   }
   /** The swinging joints of the new hair take the place of those of the old. */
   hang(links, counts, { stiff = .5, drag = .5, fall = .3 } = {}, center = null) {
@@ -97,7 +99,7 @@ export class Hairdo {
   like() { let m = null; for (const o of this.meshes) for (const x of [o.material].flat()) if (/ face$/.test(x.name)) m ??= x; return m; }
   /** Every picture: where the head went, and how the strands swing after it. */
   live() {
-    const now = performance.now() / 1000, dt = now - (this.time ?? now - .016); if (dt < .004) return; this.time = now; const { head } = this.body.bones, e = head.matrixWorld, p = V(0, .13, 0).applyMatrix4(e), u = this.u, m = this.motion ??= { p: p.clone(), v: V(), s: V(), sv: V(), yaw: 0, spin: 0, sp: 0 }, x = V(0, 0, 1).transformDirection(e), yaw = Math.atan2(x.x, x.z);
+    const now = performance.now() / 1000, dt = now - (this.time ?? now - .016); if (dt < .004) return; this.time = now; if (this.inside) this.inside.visible = !this.dressed; const { head } = this.body.bones, e = head.matrixWorld, p = V(0, .13, 0).applyMatrix4(e), u = this.u, m = this.motion ??= { p: p.clone(), v: V(), s: V(), sv: V(), yaw: 0, spin: 0, sp: 0 }, x = V(0, 0, 1).transformDirection(e), yaw = Math.atan2(x.x, x.z);
     if (dt > .25 || p.distanceTo(m.p) > 4) { m.p.copy(p); m.v.set(0, 0, 0); m.s.set(0, 0, 0); m.sv.set(0, 0, 0); m.yaw = yaw; m.sp = m.spin = 0; u.hSway.value.set(0, 0, 0); u.hSpin.value.set(0, 0, 0); u.hCrown.value.copy(p); u.hGust.value.set(0, 0, 0); return; }
     const blow = this.body.manager?.blow, v = p.clone().sub(m.p).divideScalar(dt), acc = v.clone().sub(m.v).divideScalar(dt).clampLength(0, 60); m.p.copy(p); m.v.lerp(v, 1 - Math.exp(-dt * 25)); const aim = blow ? blow.clone().multiplyScalar(.030).addScaledVector(acc, -.0006) : m.v.clone().multiplyScalar(-.010).addScaledVector(acc, -.0005); aim.clampLength(0, .034);
     let w = yaw - m.yaw; m.yaw = yaw; w = Math.atan2(Math.sin(w), Math.cos(w)) / dt; const lag = max(-.35, min(.35, -w * .045)), N = max(1, Math.ceil(dt / .012)), t = dt / N; for (let i = 0; i < N; i++) { m.sv.addScaledVector(aim.clone().sub(m.s), 190 * t).multiplyScalar(Math.exp(-8 * t)); m.s.addScaledVector(m.sv, t); m.sp = (m.sp + (lag - m.spin) * 190 * t) * Math.exp(-8 * t); m.spin += m.sp * t; }
@@ -105,7 +107,7 @@ export class Hairdo {
   }
   free(parts) { for (const m of parts) { if (m.name !== 'Hair new' && m.name !== 'Hair brows') m.geometry.dispose(); m.material.dispose(); m.skeleton.dispose(); } }
   /** Takes the new hair off, but does not put the old back on. */
-  drop() { const { manager } = this.body; if (manager) for (const j of [...manager.joints]) if (j.bone.userData.hairdo) manager.deleteJoint(j); this.box?.removeFromParent(); for (const o of this.links) o.removeFromParent(); this.free(this.parts); this.parts = []; this.links = []; this.box = this.strands = null; if (this.worn) { this.worn.worn--; this.worn = null; tidy(); } }
+  drop() { const { manager } = this.body; if (manager) for (const j of [...manager.joints]) if (j.bone.userData.hairdo) manager.deleteJoint(j); this.box?.removeFromParent(); for (const o of this.links) o.removeFromParent(); this.free(this.parts); this.parts = []; this.links = []; this.box = this.strands = this.inside = null; if (this.worn) { this.worn.worn--; this.worn = null; tidy(); } }
   off() { this.turn++; if (!this.style) return; this.drop(); this.bare(this.h, false); for (const j of this.kept ?? []) this.body.manager.addJoint(j); this.kept = null; for (const j of this.body.manager?.joints ?? []) j.reset(); this.style = this.color = ''; }
 }
 

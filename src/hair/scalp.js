@@ -26,11 +26,8 @@ export function ears(h, ear, H, { u = 49, y = .046, size = 1 } = {}) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3, true)); g.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4, true)); g.setIndex(new THREE.BufferAttribute(I, 1)); g.computeVertexNormals(); return g;
 }
 
-/** The neckband of a shirt, all round but for the front, where it runs out. */
-export function neckband(h, H) {
-  const R = 7, P = [], C = [], W = [], J = [], I = [], { row, out, col } = h.band;
-  for (let u = 0; u <= NU; u++) { const c = u % NU, a = Math.min(c, NU - c) / NU * 360, k = smooth((a - 48) / 14), top = row[c] - 1.6 * k, end = row[c] + 1.4 + 6 * k; for (let j = 0; j < R; j++) {
-    const s = j / (R - 1), v = Math.min(NV - 1, top + (end - top) * [0, .02, .10, .3, .6, .85, 1][j]), skin = read(h.r, c, v), full = skin + .0025 + Math.max(.0015, out[c] * .5 + .0025), r = j === 0 ? skin - .001 : skin + (full - skin) * [0, .75, .97, 1, 1, .9, .45][j] * (.35 + .65 * k), q = h.net.out(h.net.point(c, v, r)), l = [.7, .95, 1, .96, 1, .9, .8][j] * (1 + .06 * (c % 2 ? 1 : -1));
-    P.push(q[0] + H.x, q[1] + H.y, q[2] + H.z); for (const x of col) C.push(Math.min(1, x * l)); const b = read(h.hw, c, v) / 255; W.push(b, 1 - b, 0, 0); J.push(0, 1, 0, 0); if (u < NU && j < R - 1 && k > .02) { const i = u * R + j; I.push(i, i + 1, i + R, i + 1, i + R + 1, i + R); } } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(W, 4)); g.setIndex(I); g.computeVertexNormals(); return g;
+/** What one sees down in the collar of their own clothes, where the old hair hid that there is nothing. neck, chest: the numbers of these joints. */
+export function lining(h, H, neck, chest) {
+  const { at, share, index } = h.lining, n = share.length, P = new Float32Array(at), J = new Uint8Array(4 * n), W = new Uint8Array(4 * n); for (let i = 0; i < n; i++) { P[3 * i] += H.x; P[3 * i + 1] += H.y; P[3 * i + 2] += H.z; J[4 * i] = neck; J[4 * i + 1] = chest; W[4 * i] = share[i] * .5; W[4 * i + 1] = 255 - W[4 * i]; }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4, true)); g.setIndex(new THREE.BufferAttribute(index, 1)); g.computeVertexNormals(); return g;
 }
