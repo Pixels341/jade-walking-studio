@@ -42,7 +42,7 @@ for (const item of result.output){
     .replace('</body>','<script src="./assets/loader.js"></script><script src="./assets/studio.js"></script><script src="./scripts/list.js"></script></body>');
    if(s.includes('type="module"'))throw Error('Unexpected module');
    // pages of earlier versions use the same assets folder: they open the current version, so old shortcuts keep working
-   for(const f of new Set(['Jade-Walking-Studio.html','Jade-Walking-Studio-4.2.html',...readdirSync(out).filter((n)=>/^Jade-Walking-Studio-[\d.]+\.html$/.test(n))]))writeFileSync(join(out,f),s);
+   for(const f of new Set(['Jade-Walking-Studio.html','Jade-Walking-Studio-4.3.html',...readdirSync(out).filter((n)=>/^Jade-Walking-Studio-[\d.]+\.html$/.test(n))]))writeFileSync(join(out,f),s);
  } else writeFileSync(filename,item.type==='chunk'?`(()=>{${item.code}\n})();\n`:item.source);   // in a room of its own: names of the page (top, blur, name) stay out of it
  console.log(item.fileName);
 }

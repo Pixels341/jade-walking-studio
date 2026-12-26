@@ -12,6 +12,8 @@ const here = dirname(fileURLToPath(import.meta.url)), [version, repository] = pr
 if (!/^\d+(\.\d+){1,2}$/.test(version ?? '') || !/^[\w.-]+\/[\w.-]+$/.test(repository ?? '')) { console.error('node client/publish.mjs 4.0 owner/repository [--dry]'); process.exit(1); }
 const gh = (...a) => execFileSync('gh', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 26 }), page = join(game, `Jade-Walking-Studio-${version}.html`), tag = `v${version}`;
 if (!existsSync(page) || !readFileSync(page, 'utf8').includes(version)) { console.error(`Version ${version} is not built yet.`); process.exit(1); }
+// the version mark is set on what is online of the source: so all of it has to be there first
+if (!dry) { const git = (...a) => execFileSync('git', a, { cwd: here, encoding: 'utf8' }).trim(); git('fetch', '-q', 'origin', 'main'); if (git('status', '--porcelain') || git('rev-parse', 'HEAD') !== git('rev-parse', 'origin/main')) { console.error('Commit and push the source first.'); process.exit(1); } }
 mkdirSync(out, { recursive: true });
 // the same client as long as its source is the same: the compiler never makes the same file twice
 const source = createHash('sha256').update(repository).update(readFileSync(join(here, 'Client.cs'))).update(existsSync(join(here, 'jade.ico')) ? readFileSync(join(here, 'jade.ico')) : '').digest('hex'), mark = join(out, 'built.txt'), exe = join(out, 'JadeWalkingStudio.exe'); if (!existsSync(exe) || !existsSync(mark) || readFileSync(mark, 'utf8') !== source) { buildClient(repository, out); writeFileSync(mark, source); }
