@@ -17,7 +17,7 @@ const script=readFileSync(join(mp,'wasm','vision_wasm_internal.js'),'utf8')+
 writeFileSync(join(packs,'js.js'),"window.jadeData('js','"+Buffer.from(script).toString('base64')+"');\n");
 const cars=['sedan','midship','gt','fins','shark','burgundy','fastback','muscle','hatch','pod','dirtbike','quad','copter'];
 const lite=['jade-lite','d-lite','pixels-lite','robin-lite'];                     // light bodies for opponents, drivers and people to talk to
-const dead=process.argv.includes('--zombies')?['d','pixels','robin']:[];                                                    // figures of the zombie mode
+const dead=['d','pixels','robin'];                                                    // figures of the zombie mode
 const outfits=readdirSync('outfits').filter((f)=>f.endsWith('.bin')).map((f)=>['outfit-'+f.slice(0,-4),resolve('outfits',f)]);   // clothes, one file for each outfit, and the relief of the garments
 const sources={...Object.fromEntries(outfits),...Object.fromEntries(dead.map((c)=>['dead-'+c,resolve('squad',c+'.glb')])),guns:resolve('guns','guns.glb'),hair:resolve('hair','hair.bin'),announcer:resolve('voice','announcer.pack'),...Object.fromEntries(lite.map((c)=>[c,resolve('people',c+'.glb')])),jade:resolve('Jade-1.7.vrm'),d:resolve('D-1.4.vrm'),pixels:resolve('Pixels-1.3.vrm'),robin:resolve('Robin-1.0.vrm'),car:resolve('car','convertible.glb'),coupe:resolve('car','coupe.glb'),roadster:resolve('car','roadster.glb'),...Object.fromEntries(cars.map((c)=>[c,resolve('car',c+'.glb')])),diner:resolve('diner','diner.bin'),shop:resolve('shop','shop.bin'),wheels:resolve('car','wheels.glb'),
  bin:join(mp,'wasm','vision_wasm_internal.wasm')};
@@ -42,7 +42,7 @@ for (const item of result.output){
     .replace('</body>','<script src="./assets/loader.js"></script><script src="./assets/studio.js"></script><script src="./scripts/list.js"></script></body>');
    if(s.includes('type="module"'))throw Error('Unexpected module');
    // pages of earlier versions use the same assets folder: they open the current version, so old shortcuts keep working
-   for(const f of new Set(['Jade-Walking-Studio.html','Jade-Walking-Studio-4.3.html',...readdirSync(out).filter((n)=>/^Jade-Walking-Studio-[\d.]+\.html$/.test(n))]))writeFileSync(join(out,f),s);
+   for(const f of new Set(['Jade-Walking-Studio.html','Jade-Walking-Studio-4.4.html',...readdirSync(out).filter((n)=>/^Jade-Walking-Studio-[\d.]+\.html$/.test(n))]))writeFileSync(join(out,f),s);
  } else writeFileSync(filename,item.type==='chunk'?`(()=>{${item.code}\n})();\n`:item.source);   // in a room of its own: names of the page (top, blur, name) stay out of it
  console.log(item.fileName);
 }

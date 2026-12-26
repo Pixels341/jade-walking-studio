@@ -17,7 +17,7 @@ export class Talk {
   }
   save() { try { localStorage.setItem(KEY, JSON.stringify({ on: this.want, volume: this.volume })); } catch { /* storage is off */ } }
   /** How loud the other player is, 0 to 1. */
-  loud(v) { this.volume = clamp(v); if (this.ear) this.ear.volume = this.volume; this.save(); document.querySelector('#talk-volume').value = Math.round(this.volume * 100); }
+  loud(v) { this.volume = clamp(v); if (this.ear) this.ear.volume = this.volume; this.drive.play?.room?.loud(this.volume); this.save(); document.querySelector('#talk-volume').value = Math.round(this.volume * 100); }
   toggle() { if (this.state === 'asking') return; if (this.state === 'on') { this.want = false; this.save(); this.stop(); this.drive.toast?.('Microphone off', 'info', 1500); } else { this.want = true; this.save(); this.start(); } }
   async start() {
     if (this.state !== 'off') return; if (!navigator.mediaDevices?.getUserMedia) { this.drive.toast?.('This browser gives no access to a microphone. Open Jade in Chrome or Edge.', 'warn', 7000); return; } this.state = 'asking'; this.show(); let stream;
@@ -27,7 +27,7 @@ export class Talk {
   stop() { this.state = 'off'; if (this.track) this.track.onended = null; this.stream?.getTracks().forEach((t) => t.stop()); this.src?.disconnect(); this.stream = this.track = this.src = this.ana = null; this.level = 0; this.join(); this.show(); }
   // ---------------------------------------------------------------- the other player
   /** Puts the microphone on the line, or takes it off. */
-  join() { const n = this.drive.net; n?.line?.sender.replaceTrack(this.track ?? null).catch(() => {}); if (n?.state === 'open') n.tellOther({ t: 'talk', on: this.state === 'on' }); }
+  join() { this.extra?.(this.track ?? null); const n = this.drive.net; n?.line?.sender.replaceTrack(this.track ?? null).catch(() => {}); if (n?.state === 'open') n.tellOther({ t: 'talk', on: this.state === 'on' }); }
   /** Both are there. */
   met() { this.join(); if (this.want && this.state === 'off') this.start(); else if (this.state === 'off') this.drive.toast?.('Press Y to turn on your microphone and talk to each other.', 'info', 6000); this.show(); }
   /** What arrives from the other computer. */

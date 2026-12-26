@@ -11,14 +11,14 @@ export class Pause {
   }
   get on() { return overlays.open.includes(this); }
   /** The world stands still. */
-  get still() { const d = this.drive; return (this.on || this.deep) && d.active && !d.loading && !d.net; }
-  words() { const d = this.drive; this.box.querySelector('[data-do=full]').textContent = full.on ? 'Leave full screen' : 'Full screen'; this.box.querySelector('[data-do=stop]').hidden = !d.play?.mode; this.box.querySelector('[data-do=room]').hidden = ['enter', 'exit', 'walkTo'].includes(d.state); this.box.querySelector('p').textContent = d.net ? (d.remote ? `The game goes on for ${d.other}.` : 'You are still waiting for the other player.') : 'Everything waits until you come back.'; this.box.querySelector('h2').textContent = d.remote ? 'Menu' : 'Paused'; }
-  shown() { this.deep = false; this.with = !!this.drive.remote; this.words(); this.rest(); this.box.querySelector('button').focus({ preventScroll: true }); }
+  get still() { const d = this.drive; return (this.on || this.deep) && d.active && !d.loading && !d.net && !d.play?.mode?.live; }
+  words() { const d = this.drive; this.box.querySelector('[data-do=full]').textContent = full.on ? 'Leave full screen' : 'Full screen'; this.box.querySelector('[data-do=stop]').hidden = !d.play?.mode; this.box.querySelector('[data-do=room]').hidden = ['enter', 'exit', 'walkTo'].includes(d.state); this.box.querySelector('p').textContent = d.play?.mode?.live ? 'The game goes on for the others.' : d.net ? (d.remote ? `The game goes on for ${d.other}.` : 'You are still waiting for the other player.') : 'Everything waits until you come back.'; this.box.querySelector('h2').textContent = d.remote || d.play?.mode?.live ? 'Menu' : 'Paused'; }
+  shown() { this.deep = false; this.with = !!this.drive.remote || !!this.drive.play?.mode?.live; this.words(); this.rest(); this.box.querySelector('button').focus({ preventScroll: true }); }
   hidden() { this.rest(); }
   /** The sound stops together with the world. */
   rest() { this.drive.sound.halt(this.still); }
   /** Somebody came or left while the menu is open. */
-  update() { const now = !!this.drive.remote; if (this.on && now !== this.with) { this.with = now; this.words(); } }
+  update() { const now = !!this.drive.remote || !!this.drive.play?.mode?.live; if (this.on && now !== this.with) { this.with = now; this.words(); } }
   open() { const d = this.drive; if (this.on || !d.active || d.loading) return; overlays.show(this); }
   toggle() { if (this.on) overlays.shut(this); else this.open(); }
   /** A page of the menu that was opened from here is closed again. */

@@ -9,18 +9,22 @@ import { Folk } from './folk.js';
 import { Hose } from './hose.js';
 import { Race } from '../race/race.js';
 import { Battle } from '../fight/battle.js';
+import { LastStop } from '../squad/last.js';
+import { Lobby } from '../squad/lobby.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-export const MODES = { race: Race, battle: Battle };
+/** Only for trying it out on one computer: another service that matches codes. */
+const LOCAL = /[#&]broker=(ws:\/\/(?:127\.0\.0\.1|localhost):\d+\/\w+)/.exec(globalThis.location?.hash ?? '')?.[1];
+export const MODES = { race: Race, battle: Battle, station: LastStop };
 /** The games there are. */
 export const GAMES = [
-  { id: 'race', name: 'Race track', about: 'Against the computer and each other' }, { id: 'battle', name: 'Battle royale', about: 'Be the last one standing' },
+  { id: 'race', name: 'Race track', about: 'Against the computer and each other' }, { id: 'battle', name: 'Battle royale', about: 'Be the last one standing' }, { id: 'station', name: 'Last Stop', about: 'Waves of the dead, up to four players' },
 ];
 const BOARD = [-22.6, 8.6, 2.2], RACK = [-5.75, -13.2, -Math.PI / 2];
 
 /** What stands on the screen of the games board. */
-function screen() { const c = document.createElement('canvas'); c.width = 512; c.height = 384; const g = c.getContext('2d'); const a = g.createLinearGradient(0, 0, 0, 384); a.addColorStop(0, '#1b2350'); a.addColorStop(1, '#0c1024'); g.fillStyle = a; g.fillRect(0, 0, 512, 384); g.fillStyle = '#ff9ccb'; g.font = '700 58px system-ui'; g.textAlign = 'center'; g.fillText('GAMES', 256, 74); g.font = '600 34px system-ui'; g.textAlign = 'left'; ['Race track', 'Battle royale', 'Shooting range', 'Time travel'].forEach((t, i) => { g.fillStyle = ['#f5b041', '#ff6b5e', '#5aa9ff', '#4be08a'][i]; g.beginPath(); g.roundRect(42, 112 + i * 62, 44, 44, 10); g.fill(); g.fillStyle = '#fff'; g.fillText(t, 108, 146 + i * 62); }); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
+function screen() { const c = document.createElement('canvas'); c.width = 512; c.height = 384; const g = c.getContext('2d'); const a = g.createLinearGradient(0, 0, 0, 384); a.addColorStop(0, '#1b2350'); a.addColorStop(1, '#0c1024'); g.fillStyle = a; g.fillRect(0, 0, 512, 384); g.fillStyle = '#ff9ccb'; g.font = '700 58px system-ui'; g.textAlign = 'center'; g.fillText('GAMES', 256, 74); g.font = '600 34px system-ui'; g.textAlign = 'left'; ['Race track', 'Battle royale', 'Last Stop', 'Shooting range', 'Time travel'].forEach((t, i) => { g.fillStyle = ['#f5b041', '#ff6b5e', '#4fe0cf', '#5aa9ff', '#4be08a'][i]; g.beginPath(); g.roundRect(42, 104 + i * 53, 40, 40, 10); g.fill(); g.fillStyle = '#fff'; g.fillText(t, 104, 136 + i * 53); }); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; }
 
 export class Play {
   constructor(drive) { this.drive = drive; this.mode = null; this.folk = new Folk(this); this.root = prune(new THREE.Group()); this.root.name = 'Games'; this.solids = []; }
@@ -42,7 +46,7 @@ export class Play {
     use.add({ at: V(RACK[0], map.height(RACK[0], RACK[1]), RACK[1]), r: 1.9, words: () => (!this.root.visible || this.mode ? null : 'Weapons'), go: () => this.weapons(V(RACK[0], 0, RACK[1])) }); this.hose = new Hose(this); this.place();
   }
   /** The board and the rack belong to the times with a paved car park. */
-  place() { const on = !['wild', 'west'].includes(this.drive.world?.era) && !this.drive.track?.on; this.root.visible = on; this.hose?.place(); for (const s of this.solids) s.off = !on; if (this.built && this.drive.active) this.folk.set(); }
+  place() { const on = !['wild', 'west'].includes(this.drive.world?.era) && !this.drive.track?.on && !this.mode?.away; this.root.visible = on; this.hose?.place(); for (const s of this.solids) s.off = !on; if (this.built && this.drive.active) this.folk.set(); }
 
   // ---------------------------------------------------------------- menus
   games(at) {
@@ -64,10 +68,16 @@ export class Play {
   may() { const d = this.drive, r = d.remote; if (!r) return true; const why = r.flags.aboard || (d.guest && d.inCar) ? 'Get out of the shared car first.' : r.flags.shop ? `${d.other} is in the paint shop.` : ''; if (why) d.toast(why, 'info', 3500); return !why; }
   /** o: how to play it. With a second player connected they are asked first. */
   start(id, o = {}) {
-    const d = this.drive; if (this.busy || d.loading || !MODES[id] || !this.may()) return; o = { ...o, seed: 1 + Math.floor(Math.random() * 1e8) }; if (!d.remote) return this.run(id, o, 'alone');
+    const d = this.drive; if (this.busy || d.loading || !MODES[id] || !this.may()) return; if (MODES[id].party) { if (d.net) this.apart(id, o); else this.run(id, o, 'alone'); return; } o = { ...o, seed: 1 + Math.floor(Math.random() * 1e8) }; if (!d.remote) return this.run(id, o, 'alone');
     const ask = (this.asked = { id, o }), stop = () => { if (this.asked !== ask) return; this.asked = null; this.tell({ a: 'cancel' }); }; this.tell({ a: 'ask', id, o }); d.use.menu.open({ title: `Waiting for ${d.other}`, text: MODES[id].about(o), choices: [{ text: 'Cancel', go: stop }, { text: 'Play without them', go: () => { stop(); this.run(id, o, 'alone'); } }], shut: () => setTimeout(stop) });
   }
   tell(m) { this.drive.net?.tellOther({ t: 'game', ...m }); }
+  /** Last Stop has its own connection for up to four. */
+  apart(id, o) {
+    const d = this.drive, r = d.remote; d.use.menu.open({ title: MODES[id].title, text: r ? `${MODES[id].title} has its own connection for up to four players. The one between you and ${d.other} ends when it starts.` : 'You are still waiting for a second player. That ends when the game starts.', choices: [...(r ? [{ text: `Play it with ${d.other}`, go: () => { this.lobby({ invite: true }); } }] : []), { text: 'Play alone', go: async () => { d.leaveGame(); await sleep(300); this.run(id, o, 'alone'); } }, { text: 'Not now' }] });
+  }
+  /** The meeting room for up to four. */
+  async lobby(o) { const d = this.drive; if (this.busy || d.loading) return; if (!d.active) { await d.start(async () => {}); if (d.state !== 'foot') return; } if (d.state === 'walkTo') d.stayOut(); if (d.garage.on || d.visit.inside || !['foot', 'drive'].includes(d.state) || d.car.airborne) { d.toast(d.car.airborne ? 'Land first.' : 'Go outside first, then start the game.', 'info', 3500); return; } (this.room ??= new Lobby(this, LOCAL)).open(o); }
   /** Gets everything ready behind a dark screen and starts. role: 'alone', 'host' (this computer thinks for the computer players) or 'guest'. */
   async run(id, o, role) {
     const d = this.drive; if (this.busy || d.loading) return; this.setting = id; this.ready = { me: false, them: this.early?.id === id, plan: this.early?.plan }; this.early = null; d.use.menu.close(); if (d.active) d.menu.away(); d.over.keep = true; d.over.grab(); d.walk.held.clear(); d.keys.clear(); document.activeElement?.blur?.(); d.loading = true; d.refresh(); d.fade.classList.add('on'); const note = d.toast(MODES[id].loading, 'info', 60000), left = () => !d.active || (role !== 'alone' && !d.remote); await sleep(280); let mode = null; const moved = async (shift) => { await d.prepareTime(shift); d.goTo(shift, false); }; this.shift = 0;
@@ -84,7 +94,7 @@ export class Play {
   }
   /** What the other player's app says about games. */
   hear(m) {
-    const d = this.drive, M = MODES[m.id], menu = d.use.menu; if (m.a === 'ask' && M) {
+    const d = this.drive, M = MODES[m.id], menu = d.use.menu; if (m.a === 'squad') { if (/^\d{4}$/.test(m.code ?? '') && !this.busy && !d.loading && d.active) { menu.open({ title: `Last Stop: ${d.other} asks you`, text: 'Waves of the dead in the underground, up to four players together.', choices: [{ text: 'Join', go: () => { this.lobby({ code: m.code }); } }, { text: 'Not now' }] }); d.sound.once('beep', undefined, .4); } return; } if (m.a === 'ask' && M && !M.party) {
       if (this.busy || d.loading || this.asked || !['foot', 'drive'].includes(d.state) || d.garage.on || d.car.airborne || (m.id === 'race' && d.own.spec.copter) || d.armed.down || !d.active) { this.tell({ a: 'no', busy: true }); d.toast(`${d.other} would like to play: ${M.title}. You are busy right now.`, 'info', 5000); return; }
       const o = M.clean(m.o), got = (this.got = { id: m.id, o }), say = (yes) => { if (this.got !== got) return; this.got = null; this.tell({ a: yes ? 'yes' : 'no' }); if (yes) this.run(m.id, o, 'guest'); }; menu.open({ title: `${M.title}: ${d.other} asks you`, text: M.about(o), choices: [{ text: 'Join', go: () => say(true) }, { text: 'Not now', go: () => say(false) }], shut: () => setTimeout(() => say(false)) }); d.sound.once('beep', undefined, .4);
     }

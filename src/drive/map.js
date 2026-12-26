@@ -82,9 +82,9 @@ export class DriveMap {
   /** The floor under somebody in one of the houses, or null. */
   level(p) { if (this.course) return null; for (const H of this.homes) { const y = H.level(p); if (y !== null) return y; } return null; }
   /** Whether a camera at p would be in a wall of one of them. */
-  walled(p) { return !this.course && this.homes.some((H) => H.shuts(p)); }
+  walled(p) { return this.course ? !!this.course.solid?.(p) : this.homes.some((H) => H.shuts(p)); }
   /** Where a shot from inside one of them ends. */
-  struck(from, dir, far) { if (this.course) return null; for (const H of this.homes) { const r = H.hit(from, dir, far); if (r) return r; } return null; }
+  struck(from, dir, far) { if (this.course) return this.course.struck?.(from, dir, far) ?? null; for (const H of this.homes) { const r = H.hit(from, dir, far); if (r) return r; } return null; }
   /** Short grass round the houses. */
   mown(x, z) { return !this.course && this.homes.some((H) => H.mown(x, z)); }
   /** 0 to 1: how muddy a place is. */

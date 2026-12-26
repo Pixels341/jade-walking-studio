@@ -33,6 +33,10 @@ export const KEYS = [
     ['Using', [['Left_click', 'Shoot or strike. With empty hands: punch'], ['Right_click', 'Hold to aim'], ['R', 'Reload']]],
     ['Sniper rifle', [['Wheel', 'While you aim: nearer or further'], ['Shift', 'While you aim: hold your breath']]],
   ] },
+  { id: 'station', name: 'Last Stop', parts: [
+    ['In the station', [['1 2 3 4', 'Weapons. After a wave: choose an upgrade'], ['B', 'Put your points away, so that nobody can take them'], ['E', 'Ammo and first aid. Hold it beside a player who is down'], ['G', 'Throw a flare: the dead run after it'], ['F', 'Flashlight'], ['T', 'Overdrive, once the bar is full'], ['Y', 'Roulette, for 1,500 points'], ['N', 'Microphone'], ['Tab', 'Everybody\'s points']]],
+    ['Points', [['Chain', 'One after another without a pause: every point counts more'], ['Pot', 'What you win is at risk until you press B or the wave ends'], ['×2', 'The green ring moves around. Inside it everything counts double']]],
+  ] },
   { id: 'more', name: 'More', parts: [
     ['Everywhere', [['Esc', 'Pause'], ['F4', 'Admin menu'], ['M', 'Map of the country'], ['F8', 'Console: /help, /emotemenu, /quit'], ['I', 'Sound off and on'], ['Y', 'Microphone on or off'], ['N', 'Day or night'], ['B', 'Back to the room'], ['H', 'Hide everything on screen'], ['O', 'Full screen'], ['F9', 'Realistic picture on or off'], ['5 6 7 8 9', 'Faces: happy, angry, sad, relaxed, surprised'], ['0', 'Normal face']]],
     ['Webcam, in the room', [['C', 'Calibrate'], ['P', 'Show the camera picture']]],

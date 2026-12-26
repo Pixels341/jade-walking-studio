@@ -102,7 +102,7 @@ export class Armed {
     const to = h?.point ?? end; this.show(arms.id, muzzle, to, way, h?.kind ?? 'none', { own: true, normal: h?.normal, object: h?.object, instance: h?.instance, target: h?.target }); over.kick = [(over.kick?.[0] ?? 0) + g.kick[1] * (g.long ? .30 : .17), (over.kick?.[1] ?? 0) + (Math.random() - .5) * .008]; if (over.view) { over.pitch = clamp(over.pitch + g.kick[1] * (g.long ? .16 : .06), -1.15, 1.05); over.yaw += (Math.random() - .5) * (g.long ? .010 : .004); }
     if (!g.bolt) this.eject();
     if (h?.mine) this.mines.struck(h.mine); else if (h?.who) { const k = h.part === 'head' ? 1 : h.part === 'body' ? 0 : 2, n = g.harm[k]; h.who.hit(n, h.part, dir); this.marked(k === 1); } else if (h?.target) { const word = this.range.hit(h.target, h, dir); if (word) { this.marked(/Bull/.test(word)); this.word(word); } }
-    this.drive.net?.tellOther({ t: 'shot', g: IDS.indexOf(arms.id), m: muzzle.toArray().map((x) => +x.toFixed(2)), e: to.toArray().map((x) => +x.toFixed(2)), k: KINDS.indexOf(h?.kind ?? 'none') }); this.mode?.heard?.(muzzle, null);
+    this.drive.net?.tellOther({ t: 'shot', g: IDS.indexOf(arms.id), m: muzzle.toArray().map((x) => +x.toFixed(2)), e: to.toArray().map((x) => +x.toFixed(2)), k: KINDS.indexOf(h?.kind ?? 'none') }); this.mode?.heard?.(muzzle, null); this.mode?.shot?.(arms.id, muzzle, to, h?.kind ?? 'none');
   }
   /** The empty case flies out to the side. */
   eject() { const { arms } = this, gun = arms.gun; if (!gun) return; const gunQ = new THREE.Quaternion().setFromRotationMatrix(gun.root.matrix), out = V(-1.5 - Math.random() * .7, 1.3 + Math.random() * .7, -.2 + Math.random() * .4).applyQuaternion(gunQ); this.fx.casing(arms.spot(arms.spec.port), gunQ, out, (p) => this.sounds('case', p, .5)); }
