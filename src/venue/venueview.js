@@ -21,7 +21,7 @@ export class VenueView {
 
 export class Shop {
   constructor(country, lot, head) {
-    this.country = country; this.lot = lot; this.head = head; this.lit = []; this.k = 0; const C = country, o = this.o = { reach: 'house', name: lot.name }; C.put(lot.id, [this.at()], o); C.put(lot.id + 'in', [this.at()], { ...o, reach: [lot.deep + 18, 170, 170], shadow: false, solid: false }); lot.furnish(head.inside);
+    this.country = country; this.lot = lot; this.head = head; this.lit = []; this.inner = []; this.k = 0; const C = country, o = this.o = { reach: 'house', name: lot.name }; C.put(lot.id, [this.at()], { ...o, reach: [45, 70, 1e9], afar: true }); C.put(lot.id + 'in', [this.at()], { ...o, reach: [20, 40, 170], afar: true, shadow: false, solid: false }); this.rooms = C.sets.at(-1); lot.furnish(head.inside);
     this.group = new THREE.Group(); this.group.name = lot.name; this.group.position.set(lot.x, lot.y, lot.z); this.group.rotation.y = TURN; C.root.add(this.group);
     if (head.bulbs?.length) { this.bulbs = lampions(head.bulbs, lot.name); this.group.add(this.bulbs); }
     this.leaves = lot.leaves.map((l) => { const items = C.put(l.model, [this.at(l.a, l.b, l.h ?? .15)], { ...o, reach: [40, 1e9, 1e9] }); return { ...l, item: items[0], set: C.sets.at(-1) }; });
@@ -32,12 +32,16 @@ export class Shop {
   redo(set) { this.country.world.nature.land.redo(set); }
   /** A flat picture in the frame of the building: middle, size, turn. day, dark: how much it shines by itself. */
   board(map, [x, y, z], [w, h], { turn = 0, tilt = 0, day = 0, dark = .55, clear = false, rough = .5 } = {}) {
-    const m = new THREE.MeshStandardMaterial({ map, roughness: rough, transparent: clear, depthWrite: !clear, side: clear ? THREE.DoubleSide : THREE.FrontSide, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: day }); m.userData = { day, dark }; this.lit.push(m); const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); o.position.set(x, y, z); o.rotation.set(tilt, turn, 0, 'YXZ'); o.name = this.lot.name; o.raycast = () => {}; o.receiveShadow = true; o.updateMatrix(); o.matrixAutoUpdate = false; this.group.add(o); return o;
+    const m = new THREE.MeshStandardMaterial({ map, roughness: rough, transparent: clear, depthWrite: !clear, side: clear ? THREE.DoubleSide : THREE.FrontSide, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: day }); m.userData = { day, dark }; this.lit.push(m); const o = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); o.position.set(x, y, z); o.rotation.set(tilt, turn, 0, 'YXZ'); o.name = this.lot.name; o.raycast = () => {}; o.receiveShadow = true; o.updateMatrix(); o.matrixAutoUpdate = false; this.group.add(o); if (z < -.5) this.inner.push(o); return o;
   }
   /** The door stands open this far, 0 to 1. */
   swing(k) { if (this.k === k) return; this.k = k; for (const l of this.leaves) { if (l.turn) l.item.a = TURN + k * l.turn; else { const p = this.lot.spot(l.a + k * l.slide, l.b); l.item.x = p.x; l.item.z = p.z; } this.redo(l.set); } }
   finish() { this.group.updateMatrixWorld(true); this.group.traverse((o) => { if (o.isMesh && !o.userData.moves) o.matrixWorldAutoUpdate = false; }); this.country.root.traverse((o) => { if (o.name === this.lot.name && o.isInstancedMesh) sortOut(o); }); }
-  update(dt, eye) { const L = this.lot, d = this.far = Math.hypot(eye.x - L.x + L.deep / 2, eye.z - L.z); if (this.bulbs) this.bulbs.visible = d < 260; this.tick?.(dt, eye, d); }
+  update(dt, eye) { const L = this.lot, d = this.far = Math.hypot(eye.x - L.x + L.deep / 2, eye.z - L.z); if (this.bulbs) this.bulbs.visible = d < 260; for (const o of this.inner) o.visible = d < 46;   // pictures on the walls inside
+    for (const m of this.lit) if (m.transparent) m.visible = d < 60; if (this.glass) this.glass.mesh.visible = d < 45;
+    this.tick?.(dt, eye, d);
+    // both houses have glass only in the front: from the side and from behind nobody sees what is inside
+    const see = this.seen = eye.x > L.x - .3 || L.near(eye.x, eye.z, .5), S = this.rooms; if (S && S.on !== see) S.on = see; if (!see) { for (const o of this.inner) o.visible = false; if (this.show) this.show.live.visible = false; } }
 
   // ---------------------------------------------------------------- the arcade
   arcade() {

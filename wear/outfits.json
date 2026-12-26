@@ -111,6 +111,465 @@
     "slim": "hide",
     "dshoe": "silver"
    }
+  },
+  "plaid": {
+   "name": "Plaid Pleats",
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "skirt": {
+     "kind": "pleat",
+     "hem": 0.385,
+     "n": 30
+    },
+    "legs": {
+     "tights": "#131316",
+     "thin": 0.06,
+     "under": "#131316"
+    },
+    "boots": {}
+   },
+   "cloth": {
+    "vest": "inkknit",
+    "sleeve": "inkknit-arms",
+    "skirt": "redplaid",
+    "legs": "#131316",
+    "boots": "blackboot"
+   }
+  },
+  "rose": {
+   "name": "Midnight Rose",
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "skirt": {
+     "band": 0.01,
+     "proud": 0.0016,
+     "kind": "drape",
+     "full": 0.95,
+     "hem": 0.3
+    },
+    "legs": {
+     "tights": "#131216",
+     "thin": 0.09,
+     "under": "#131216"
+    },
+    "shoes": {
+     "kind": "mary",
+     "col": "#141317"
+    }
+   },
+   "cloth": {
+    "vest": "rose",
+    "sleeve": "rose-arms",
+    "skirt": "rose-skirt",
+    "legs": "#131216",
+    "shoes": "#141317"
+   }
+  },
+  "denim": {
+   "name": "Denim Days",
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "arms": {},
+    "skirt": {
+     "kind": "aline",
+     "hem": 0.385,
+     "flare": 0.02
+    },
+    "legs": {
+     "socks": {
+      "top": 1.62,
+      "cols": [
+       "#f3f1ea",
+       "#1f2740"
+      ],
+      "bars": [
+       [
+        1.2,
+        1.9
+       ],
+       [
+        2.6,
+        3.3
+       ]
+      ]
+     }
+    },
+    "sneak": {}
+   },
+   "cloth": {
+    "vest": "moonphase",
+    "arms": "skin",
+    "skirt": "jeanskirt",
+    "legs": "skin",
+    "sneak": "cherry"
+   }
+  },
+  "wine": {
+   "name": "Evening Wine",
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "skirt": {
+     "band": 0.01,
+     "proud": 0.0016,
+     "kind": "drape",
+     "full": 0.62,
+     "hem": 0.075,
+     "bend": 0.00008
+    },
+    "legs": {
+     "tights": "#17120f",
+     "thin": 0.12,
+     "under": "#17120f"
+    },
+    "shoes": {
+     "kind": "ballet",
+     "col": "#8c6a2f",
+     "rough": 0.3
+    }
+   },
+   "cloth": {
+    "vest": "wine",
+    "sleeve": "wine-arms",
+    "skirt": "wine-skirt",
+    "legs": "#17120f",
+    "shoes": "#8c6a2f"
+   }
+  },
+  "office": {
+   "name": "City Lights",
+   "collar": [
+    "shirt",
+    "ivory"
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "skirt": {
+     "kind": "pencil",
+     "hem": 0.3
+    },
+    "legs": {
+     "tights": "#1b1a1d",
+     "thin": 0.42,
+     "under": "#1b1a1d"
+    },
+    "shoes": {
+     "kind": "ballet",
+     "col": "#121114"
+    }
+   },
+   "cloth": {
+    "vest": "ivory",
+    "sleeve": "ivory-arms",
+    "skirt": "pinstripe",
+    "legs": "#1b1a1d",
+    "shoes": "#121114"
+   }
+  },
+  "snow": {
+   "name": "Snow Day",
+   "collar": [
+    "stand",
+    "#e6ddcc",
+    0.62
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "skirt": {
+     "band": 0.01,
+     "proud": 0.0016,
+     "kind": "aline",
+     "hem": 0.395,
+     "flare": 0.015,
+     "wave": 0.004,
+     "thick": 0.0035
+    },
+    "legs": {
+     "tights": "#6a5a4c",
+     "thin": 0.06,
+     "under": "#6a5a4c"
+    },
+    "shoes": {
+     "kind": "tall",
+     "col": "#4a2b17",
+     "sole": "#20140c",
+     "rough": 0.45
+    }
+   },
+   "cloth": {
+    "vest": "snow",
+    "sleeve": "snow-arms",
+    "skirt": "snow-skirt",
+    "legs": "#6a5a4c",
+    "shoes": "#4a2b17"
+   }
+  },
+  "court": {
+   "name": "Match Point",
+   "collar": [
+    "shirt",
+    "#f4f2ec"
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "arms": {},
+    "skirt": {
+     "kind": "pleat",
+     "hem": 0.425,
+     "n": 26,
+     "deep": 0.016
+    },
+    "legs": {
+     "socks": {
+      "top": 1.62,
+      "cols": [
+       "#f6f5f0",
+       "#1c2f57"
+      ],
+      "bars": [
+       [
+        1.2,
+        1.9
+       ],
+       [
+        2.6,
+        3.3
+       ]
+      ]
+     }
+    },
+    "sneak": {}
+   },
+   "cloth": {
+    "vest": "polo",
+    "arms": "skin",
+    "skirt": "tennis",
+    "legs": "skin",
+    "sneak": "court"
+   }
+  },
+  "sailor": {
+   "name": "Sailor Uniform",
+   "collar": [
+    "sailor",
+    "#1b2545",
+    "#f5f4f0"
+   ],
+   "tie": [
+    "scarf",
+    "#c2182b"
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "skirt": {
+     "kind": "pleat",
+     "hem": 0.35,
+     "n": 24,
+     "deep": 0.017
+    },
+    "legs": {
+     "socks": {
+      "top": 1.15,
+      "cols": [
+       "#1b2140",
+       "#1b2140"
+      ],
+      "bars": [
+       [
+        1.4,
+        2.3
+       ],
+       [
+        3.1,
+        4
+       ]
+      ]
+     }
+    },
+    "shoes": {
+     "kind": "loafer",
+     "col": "#4a2414",
+     "sole": "#1b110b",
+     "rough": 0.3
+    }
+   },
+   "cloth": {
+    "vest": "sailor",
+    "sleeve": "sailor-arms",
+    "skirt": "navypleat",
+    "legs": "skin",
+    "shoes": "#4a2414"
+   }
+  },
+  "bell": {
+   "name": "After Class",
+   "collar": [
+    "shirt",
+    "#cbd8e8"
+   ],
+   "tie": [
+    "necktie",
+    "#1c1f3d",
+    "#8f2c40",
+    "#e4dfda",
+    "#c9a35a"
+   ],
+   "rolled": "#cbd8e8",
+   "tied": "#a6a8ab",
+   "bag": "#1c2442",
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "arms": {},
+    "skirt": {
+     "kind": "pleat",
+     "hem": 0.385,
+     "n": 22,
+     "deep": 0.018
+    },
+    "legs": {
+     "socks": {
+      "top": 1.13,
+      "cols": [
+       "#151518",
+       "#151518"
+      ],
+      "bars": [
+       [
+        1.4,
+        2.3
+       ],
+       [
+        3.1,
+        4
+       ]
+      ]
+     }
+    },
+    "shoes": {
+     "kind": "loafer",
+     "col": "#121114",
+     "sole": "#0a090a",
+     "rough": 0.34
+    }
+   },
+   "cloth": {
+    "vest": "oxford",
+    "arms": "skin",
+    "skirt": "blackpleat",
+    "legs": "skin",
+    "shoes": "#121114"
+   }
+  },
+  "mini": {
+   "name": "After Dark",
+   "collar": [
+    "stand",
+    "#1a1a1e",
+    0.62
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "skirt": {
+     "kind": "aline",
+     "hem": 0.415,
+     "flare": 0.012
+    },
+    "legs": {
+     "tights": "#131316",
+     "thin": 0.03,
+     "under": "#131316"
+    },
+    "boots": {}
+   },
+   "cloth": {
+    "vest": "inkknit",
+    "sleeve": "inkknit-arms",
+    "skirt": "zipmini",
+    "legs": "#131316",
+    "boots": "blackboot"
+   }
+  },
+  "check": {
+   "name": "Check Mini",
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "arms": {},
+    "skirt": {
+     "kind": "pleat",
+     "hem": 0.415,
+     "n": 22,
+     "band": 0.034
+    },
+    "legs": {
+     "socks": {
+      "top": 1.12,
+      "cols": [
+       "#17171b",
+       "#17171b"
+      ],
+      "bars": [
+       [
+        1.4,
+        2.3
+       ],
+       [
+        3.1,
+        4
+       ]
+      ]
+     }
+    },
+    "boots": {}
+   },
+   "cloth": {
+    "vest": "cola",
+    "arms": "skin",
+    "skirt": "houndsmini",
+    "legs": "skin",
+    "boots": "blackboot"
+   }
   }
  },
  "d": {
@@ -245,6 +704,174 @@
     "tee": "gym",
     "slim": "track",
     "dshoe": "volt"
+   }
+  },
+  "kilt": {
+   "name": "Highland",
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "skirt": {
+     "kind": "kilt",
+     "hem": 0.305,
+     "n": 34,
+     "band": 0.045
+    },
+    "legs": {
+     "socks": {
+      "top": 1.16,
+      "cols": [
+       "#e9e0cb",
+       "#1d4a34"
+      ],
+      "bars": [
+       [
+        1.4,
+        2.3
+       ],
+       [
+        3.1,
+        4
+       ]
+      ]
+     }
+    },
+    "boots": {}
+   },
+   "cloth": {
+    "vest": "oat",
+    "sleeve": "oat-arms",
+    "skirt": "highland",
+    "legs": "skin",
+    "boots": "brownboot"
+   }
+  },
+  "hoops": {
+   "name": "Court King",
+   "bare": true,
+   "wear": {
+    "tee": {},
+    "slim": {
+     "cut": 0.93,
+     "wide_at": 0.022
+    },
+    "legs": {
+     "socks": {
+      "top": 1.55,
+      "cols": [
+       "#f4f3ee",
+       "#e8b23a"
+      ],
+      "bars": [
+       [
+        1.2,
+        1.9
+       ],
+       [
+        2.6,
+        3.3
+       ]
+      ]
+     }
+    },
+    "dshoe": {}
+   },
+   "cloth": {
+    "tee": "hoops",
+    "slim": "hoopshorts",
+    "legs": "skin",
+    "dshoe": "chunkwhite"
+   }
+  },
+  "beach": {
+   "name": "Beach Day",
+   "bare": true,
+   "wear": {
+    "tee": {
+     "drop": 0.08
+    },
+    "cargo": {
+     "cut": 0.86,
+     "wide_at": 0.008
+    },
+    "legs": {
+     "socks": {
+      "top": 1.78,
+      "cols": [
+       "#efe7d4",
+       "#efe7d4"
+      ],
+      "bars": [
+       [
+        1.2,
+        1.9
+       ],
+       [
+        2.6,
+        3.3
+       ]
+      ]
+     }
+    },
+    "dshoe": {}
+   },
+   "cloth": {
+    "tee": "surf",
+    "cargo": "sandcargo",
+    "legs": "skin",
+    "dshoe": "sandshoe"
+   }
+  },
+  "biker": {
+   "name": "Road Captain",
+   "collar": [
+    "shirt",
+    "#141315",
+    0.42
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "slim": {},
+    "boots": {}
+   },
+   "cloth": {
+    "vest": "biker",
+    "sleeve": "biker-arms",
+    "slim": "indigo",
+    "boots": "blackboot"
+   }
+  },
+  "fjord": {
+   "name": "Fisherman",
+   "collar": [
+    "stand",
+    "#1b2a42",
+    0.55
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "slim": {},
+    "boots": {}
+   },
+   "cloth": {
+    "vest": "fjord",
+    "sleeve": "fjord-arms",
+    "slim": "bone",
+    "boots": "tanboot"
    }
   }
  },
@@ -381,6 +1008,161 @@
     "slim": "indigo",
     "sneak": "suede"
    }
+  },
+  "summer": {
+   "name": "Summer LAN",
+   "wear": {
+    "vest": {
+     "drop": 0.065
+    },
+    "arms": {},
+    "cargo": {
+     "cut": 0.88,
+     "wide_at": 0.01
+    },
+    "legs": {
+     "socks": {
+      "top": 1.22,
+      "cols": [
+       "#f2f0ea",
+       "#e2447a"
+      ],
+      "bars": [
+       [
+        1.4,
+        2.3
+       ],
+       [
+        3.1,
+        4
+       ]
+      ]
+     }
+    },
+    "sneak": {}
+   },
+   "cloth": {
+    "vest": "ghost",
+    "arms": "skin",
+    "cargo": "shade",
+    "legs": "skin",
+    "sneak": "neon"
+   }
+  },
+  "kilt": {
+   "name": "Night Kilt",
+   "wear": {
+    "vest": {},
+    "sleeve": {},
+    "skirt": {
+     "kind": "kilt",
+     "hem": 0.325,
+     "n": 30,
+     "band": 0.045
+    },
+    "legs": {
+     "socks": {
+      "top": 1.2,
+      "cols": [
+       "#17181c",
+       "#39d47b"
+      ],
+      "bars": [
+       [
+        1.4,
+        2.3
+       ],
+       [
+        3.1,
+        4
+       ]
+      ]
+     }
+    },
+    "boots": {}
+   },
+   "cloth": {
+    "vest": "glitch",
+    "sleeve": "ink",
+    "skirt": "nightkilt",
+    "legs": "skin",
+    "boots": "blackboot"
+   }
+  },
+  "wizard": {
+   "name": "Pixel Wizard",
+   "wear": {
+    "hoodie": {},
+    "skirt": {
+     "kind": "drape",
+     "full": 0.42,
+     "hem": 0.055,
+     "bend": 0.00025
+    },
+    "legs": {
+     "tights": "#17142c",
+     "thin": 0.06,
+     "under": "#17142c"
+    },
+    "boots": {}
+   },
+   "cloth": {
+    "hoodie": "wizard",
+    "skirt": "wizard-skirt",
+    "legs": "#17142c",
+    "boots": "brownboot"
+   }
+  },
+  "arcade": {
+   "name": "Arcade Jacket",
+   "collar": [
+    "stand",
+    "#e2447a",
+    0.42
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "slim": {},
+    "sneak": {}
+   },
+   "cloth": {
+    "vest": "arcade",
+    "sleeve": "arcade-arms",
+    "slim": "coalpants",
+    "sneak": "neon"
+   }
+  },
+  "retro": {
+   "name": "Retro Stripe",
+   "collar": [
+    "shirt",
+    "#e8d5a8"
+   ],
+   "socks": [
+    "#e8d5a8",
+    "#d9822b"
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "slim": {},
+    "sneak": {}
+   },
+   "cloth": {
+    "vest": "retro",
+    "sleeve": "retro-arms",
+    "slim": "bone",
+    "sneak": "suede"
+   }
   }
  },
  "robin": {
@@ -506,6 +1288,513 @@
     "sleeve": "chambray-arms",
     "slim": "coalpants",
     "boots": "tanboot"
+   }
+  },
+  "sunny": {
+   "name": "Sunflower",
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "arms": {},
+    "skirt": {
+     "band": 0.01,
+     "proud": 0.0016,
+     "kind": "drape",
+     "full": 1,
+     "hem": 0.325
+    },
+    "legs": {},
+    "shoes": {
+     "kind": "mary",
+     "col": "#efe9dc",
+     "sole": "#b98a55",
+     "rough": 0.42
+    }
+   },
+   "cloth": {
+    "vest": "sunny",
+    "arms": "skin",
+    "skirt": "sunny-skirt",
+    "legs": "skin",
+    "shoes": "#efe9dc"
+   }
+  },
+  "polka": {
+   "name": "Polka Swing",
+   "collar": [
+    "shirt",
+    "#f3eee3"
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "arms": {},
+    "skirt": {
+     "band": 0.036,
+     "proud": 0.0032,
+     "kind": "drape",
+     "full": 1.35,
+     "hem": 0.3
+    },
+    "legs": {},
+    "shoes": {
+     "kind": "mary",
+     "col": "#a3101c"
+    }
+   },
+   "cloth": {
+    "vest": "polka",
+    "arms": "skin",
+    "skirt": "polka-skirt",
+    "legs": "skin",
+    "shoes": "#a3101c"
+   }
+  },
+  "lilac": {
+   "name": "Lavender Pleats",
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "skirt": {
+     "kind": "pleat",
+     "hem": 0.395,
+     "n": 28
+    },
+    "legs": {
+     "socks": {
+      "top": 1.13,
+      "cols": [
+       "#f5f2ee",
+       "#a98fd0"
+      ],
+      "bars": [
+       [
+        1.4,
+        2.3
+       ],
+       [
+        3.1,
+        4
+       ]
+      ]
+     }
+    },
+    "shoes": {
+     "kind": "mary",
+     "col": "#1d1a22"
+    }
+   },
+   "cloth": {
+    "vest": "lilacknit",
+    "sleeve": "lilacknit-arms",
+    "skirt": "lilac",
+    "legs": "skin",
+    "shoes": "#1d1a22"
+   }
+  },
+  "boho": {
+   "name": "Wildflower",
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "skirt": {
+     "kind": "drape",
+     "full": 0.16,
+     "gather": 1.15,
+     "tiers": [
+      [
+       0.3,
+       1.28
+      ],
+      [
+       0.64,
+       1.26
+      ]
+     ],
+     "hem": 0.085,
+     "bend": 0.0001
+    },
+    "legs": {},
+    "shoes": {
+     "kind": "chelsea",
+     "col": "#6a3f22",
+     "sole": "#24160d",
+     "rough": 0.5
+    }
+   },
+   "cloth": {
+    "vest": "linen",
+    "sleeve": "linen-arms",
+    "skirt": "folk",
+    "legs": "skin",
+    "shoes": "#6a3f22"
+   }
+  },
+  "chestnut": {
+   "name": "Chestnut",
+   "collar": [
+    "stand",
+    "#b87f1a",
+    0.62
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "skirt": {
+     "kind": "aline",
+     "hem": 0.375,
+     "flare": 0.025
+    },
+    "legs": {
+     "tights": "#33241c",
+     "thin": 0.06,
+     "under": "#33241c"
+    },
+    "shoes": {
+     "kind": "chelsea",
+     "col": "#3a2214",
+     "sole": "#17100a",
+     "rough": 0.5
+    }
+   },
+   "cloth": {
+    "vest": "mustard",
+    "sleeve": "mustard-arms",
+    "skirt": "chestnut",
+    "legs": "#33241c",
+    "shoes": "#3a2214"
+   }
+  },
+  "picnic": {
+   "name": "Picnic",
+   "collar": [
+    "shirt",
+    "#f5f2ea"
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "arms": {},
+    "skirt": {
+     "band": 0.03,
+     "proud": 0.003,
+     "kind": "drape",
+     "full": 0.85,
+     "hem": 0.335
+    },
+    "legs": {
+     "socks": {
+      "top": 1.8,
+      "cols": [
+       "#f6f3ec",
+       "#f6f3ec"
+      ],
+      "bars": [
+       [
+        1.2,
+        1.9
+       ],
+       [
+        2.6,
+        3.3
+       ]
+      ]
+     }
+    },
+    "sneak": {}
+   },
+   "cloth": {
+    "vest": "gingham",
+    "arms": "skin",
+    "skirt": "gingham-skirt",
+    "legs": "skin",
+    "sneak": "court"
+   }
+  },
+  "garden": {
+   "name": "Garden Party",
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "skirt": {
+     "band": 0.01,
+     "proud": 0.0016,
+     "kind": "drape",
+     "full": 0.7,
+     "hem": 0.185
+    },
+    "legs": {},
+    "shoes": {
+     "kind": "ballet",
+     "col": "#c9a27c",
+     "sole": "#6b4a30",
+     "rough": 0.5
+    }
+   },
+   "cloth": {
+    "vest": "sage",
+    "sleeve": "sage-arms",
+    "skirt": "sage-skirt",
+    "legs": "skin",
+    "shoes": "#c9a27c"
+   }
+  },
+  "boardwalk": {
+   "name": "Boardwalk",
+   "wear": {
+    "vest": {
+     "drop": 0.065
+    },
+    "arms": {},
+    "slim": {
+     "cut": 0.56,
+     "wide_at": 0.01
+    },
+    "legs": {
+     "socks": {
+      "top": 1.8,
+      "cols": [
+       "#f4f1ea",
+       "#d04a3c"
+      ],
+      "bars": [
+       [
+        1.2,
+        1.9
+       ],
+       [
+        2.6,
+        3.3
+       ]
+      ]
+     }
+    },
+    "sneak": {}
+   },
+   "cloth": {
+    "vest": "boat",
+    "arms": "skin",
+    "slim": "sky",
+    "legs": "skin",
+    "sneak": "cherry"
+   }
+  },
+  "academy": {
+   "name": "Sakura Academy",
+   "collar": [
+    "shirt",
+    "#f4f1ea"
+   ],
+   "tie": [
+    "bow",
+    "#a3182c"
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "skirt": {
+     "kind": "pleat",
+     "hem": 0.35,
+     "n": 26
+    },
+    "legs": {
+     "socks": {
+      "top": 1.14,
+      "cols": [
+       "#f4f1ea",
+       "#f4f1ea"
+      ],
+      "bars": [
+       [
+        1.4,
+        2.3
+       ],
+       [
+        3.1,
+        4
+       ]
+      ]
+     }
+    },
+    "shoes": {
+     "kind": "loafer",
+     "col": "#2a1510",
+     "sole": "#120b08",
+     "rough": 0.28
+    }
+   },
+   "cloth": {
+    "vest": "academy",
+    "sleeve": "ivory-arms",
+    "skirt": "academyplaid",
+    "legs": "skin",
+    "shoes": "#2a1510"
+   }
+  },
+  "bell": {
+   "name": "Last Bell",
+   "collar": [
+    "shirt",
+    "#cbd8e8"
+   ],
+   "tie": [
+    "necktie",
+    "#1c1f3d",
+    "#8f2c40",
+    "#e4dfda",
+    "#c9a35a"
+   ],
+   "rolled": "#cbd8e8",
+   "tied": "#a6a8ab",
+   "bag": "#1c2442",
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "arms": {},
+    "skirt": {
+     "kind": "pleat",
+     "hem": 0.385,
+     "n": 22,
+     "deep": 0.018
+    },
+    "legs": {
+     "socks": {
+      "top": 1.13,
+      "cols": [
+       "#151518",
+       "#151518"
+      ],
+      "bars": [
+       [
+        1.4,
+        2.3
+       ],
+       [
+        3.1,
+        4
+       ]
+      ]
+     }
+    },
+    "shoes": {
+     "kind": "loafer",
+     "col": "#121114",
+     "sole": "#0a090a",
+     "rough": 0.34
+    }
+   },
+   "cloth": {
+    "vest": "oxford",
+    "arms": "skin",
+    "skirt": "blackpleat",
+    "legs": "skin",
+    "shoes": "#121114"
+   }
+  },
+  "milk": {
+   "name": "Strawberry Milk",
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "arms": {},
+    "skirt": {
+     "kind": "pleat",
+     "hem": 0.41,
+     "n": 24
+    },
+    "legs": {
+     "socks": {
+      "top": 1.16,
+      "cols": [
+       "#fbf4ee",
+       "#e88fa6"
+      ],
+      "bars": [
+       [
+        1.4,
+        2.3
+       ],
+       [
+        3.1,
+        4
+       ]
+      ]
+     }
+    },
+    "sneak": {}
+   },
+   "cloth": {
+    "vest": "berry",
+    "arms": "skin",
+    "skirt": "milkpleat",
+    "legs": "skin",
+    "sneak": "court"
+   }
+  },
+  "cola": {
+   "name": "Denim Mini",
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "arms": {},
+    "skirt": {
+     "kind": "aline",
+     "hem": 0.41,
+     "flare": 0.015
+    },
+    "legs": {
+     "socks": {
+      "top": 1.62,
+      "cols": [
+       "#f4f1ea",
+       "#b3121f"
+      ],
+      "bars": [
+       [
+        1.2,
+        1.9
+       ],
+       [
+        2.6,
+        3.3
+       ]
+      ]
+     }
+    },
+    "sneak": {}
+   },
+   "cloth": {
+    "vest": "monostripe",
+    "arms": "skin",
+    "skirt": "redmini",
+    "legs": "skin",
+    "sneak": "cherry"
    }
   }
  }

@@ -3,13 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Jade • Walking Studio 4.0</title>
+    <title>Jade • Walking Studio 4.1</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
     <div id="stage">
       <canvas id="view"></canvas>
     </div>
+
+    <div id="opening"><div><b>Jade <span>Walking Studio</span></b><i><u></u></i><p id="opening-text">Getting ready…</p></div></div>
 
     <div id="empty-state" class="hidden">
       <div class="empty-card">
@@ -43,7 +45,7 @@
     <aside id="panel" class="ui" aria-label="Menu">
       <header>
         <button id="menu-back" class="icon" aria-label="Back to the start page" hidden>‹</button>
-        <div class="brand" id="menu-title">Jade <span>Walking Studio 4.0</span></div>
+        <div class="brand" id="menu-title">Jade <span>Walking Studio 4.1</span></div>
         <button id="menu-close" title="Close the menu (F4)">Close <kbd>F4</kbd></button>
         <button id="hide-ui" title="Hide everything on screen (H)">Hide <kbd>H</kbd></button>
       </header>
@@ -92,7 +94,7 @@
             <button id="talk-on" class="wide">Turn on your microphone <kbd>Y</kbd></button><div id="talk-level" aria-hidden="true"><i></i></div>
             <div class="row"><label for="talk-volume">Other player</label><input type="range" id="talk-volume" min="0" max="100" step="5"></div>
             <p class="hint">Your character's mouth moves when you talk. Your voice goes straight to the other player and is not recorded.</p></div>
-          <p class="hint">Both of you need version 4.0 and the internet. You connect directly to each other.</p>
+          <p class="hint">Both of you need version 4.1 and the internet. You connect directly to each other.</p>
         </div>
 
         <div class="page" data-page="places" data-title="Places and times">
@@ -108,6 +110,7 @@
           <div id="people" role="group" aria-label="Character"></div>
           <p class="lead">Outfit <span id="wear-state"></span></p>
           <div id="outfit"></div>
+          <div id="prints"></div>
           <p class="lead">Hairstyle <span id="hair-state"></span></p>
           <div id="hair"></div>
           <details>

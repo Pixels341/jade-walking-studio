@@ -307,6 +307,9 @@ kbd {
 #drive-hud .speed span, #drive-hud .keys { color:#bcc3db; font-size:12px }
 #drive-hud .gear { width:30px; height:30px; display:grid; place-items:center; border-radius:8px; background:#393f61; font-weight:600; font-size:15px }
 #drive-hud kbd { margin:0 2px }
+#opening { position:fixed; inset:0; z-index:60; display:grid; place-items:center; background:radial-gradient(ellipse at 50% 38%,#2b3260,#0c0e14 70%); color:#fff; text-align:center; transition:opacity .7s } #opening.gone { opacity:0; pointer-events:none }
+#opening b { font-size:34px; font-weight:700; letter-spacing:.2px } #opening b span { font-weight:400; opacity:.8 } #opening p { margin:14px 0 0; font-size:14px; color:#b9c1ee; min-height:1.4em } #opening i { display:block; width:min(340px,70vw); height:5px; margin:22px auto 0; border-radius:3px; background:rgba(255,255,255,.14); overflow:hidden }
+#opening u { display:block; height:100%; width:100%; border-radius:3px; background:linear-gradient(90deg,#8d9bff,#ff9ccf); transform-origin:0 50%; transform:scaleX(var(--k,.03)); transition:transform .5s }
 #drive-fade { position:fixed; inset:0; background:#0c0e14; opacity:0; pointer-events:none; transition:opacity .24s; z-index:1 }
 #drive-fade.on { opacity:1 }
 @media (max-width:1100px) { #drive-hud .keys { display:none } }
@@ -656,11 +659,19 @@ body.menu-closed #panel { display:none }
 #wear-state { font-size:12px; color:#77e8d3 } #people + .lead { margin-top:14px }
 .wear-pick { display:grid; grid-template-columns:repeat(4,1fr); gap:7px; margin:0 0 14px } .wear-pick.hidden { display:none }
 #panel .wear-pick button { min-width:0; height:auto; margin:0; padding:0 0 6px; overflow:hidden; background:radial-gradient(ellipse at 50% 40%,#525b92,#262b48 78%); border:1px solid var(--line); border-radius:11px; font-size:11.5px; line-height:1.15; color:#fff; cursor:pointer }
-.wear-pick i { display:block; width:100%; aspect-ratio:1/2; margin-bottom:5px; background:var(--rack) calc(var(--n) * 100% / 7) 0 / 800% 100% no-repeat }
+.wear-pick i { display:block; width:100%; aspect-ratio:1/2; margin-bottom:5px; background:var(--rack) calc(var(--n) * 100% / (var(--of) - 1)) 0 / calc(var(--of) * 100%) 100% no-repeat }
+.wear-pick h4 { grid-column:1/-1; margin:8px 0 0; font-size:13px; font-weight:600; color:#c9cff5 } .wear-pick h4:first-child { margin-top:0 }
 .wear-pick[data-of=jade] { --rack:url('./outfit/pics/jade.webp') } .wear-pick[data-of=d] { --rack:url('./outfit/pics/d.webp') } .wear-pick[data-of=pixels] { --rack:url('./outfit/pics/pixels.webp') } .wear-pick[data-of=robin] { --rack:url('./outfit/pics/robin.webp') }
 .wear-pick b { display:flex; align-items:center; justify-content:center; height:2.3em; padding:0 3px; font-weight:600 }
 #panel .wear-pick button:hover { border-color:#97a2f2 } #panel .wear-pick button.active { border-color:#fff; outline:2px solid #fff }
+.wear-pick .mixer { grid-column:1/-1; border:1px solid var(--line); border-radius:12px; padding:2px 9px; margin:0 } .wear-pick .mixer[open] { padding-bottom:10px } .wear-pick .mixer summary { padding:8px 2px; font-size:13.5px; font-weight:600; cursor:pointer }
+.mix-tabs { display:flex; flex-wrap:wrap; gap:5px; margin:2px 0 9px } #panel .wear-pick .mix-tabs button { flex:1 0 auto; padding:6px 9px; border-radius:9px; font-size:11.5px; background:#262b48 } #panel .wear-pick .mix-tabs button.active { background:#5a66c8; outline:none }
+.mix-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:6px } .mix-grid i { aspect-ratio:1/1; background-size:calc(var(--of) * 100% * var(--z)) auto; background-position:calc((var(--n) * var(--z) + (var(--z) - 1) / 2) * 100% / (var(--of) * var(--z) - 1)) var(--v) } .mix-grid b { height:2.4em; font-size:10.5px }
+.mix-grid { --z:1.25; --v:13% } .mix-grid[data-slot=low] { --z:1.15; --v:64% } .mix-grid[data-slot=feet] { --z:1.8; --v:99% } .mix-grid[data-slot=tie] { --z:2; --v:21% } .mix-grid[data-slot=bag] { --z:1.3; --v:32% } #panel .mix-grid [data-piece=''] i { background:none }
 .wear-pick.busy button.active i { animation:hair-busy .9s ease-in-out infinite alternate }
+.prints { border:1px solid var(--line); border-radius:12px; padding:2px 9px; margin:0 0 14px } .prints[open] { padding-bottom:10px } .prints summary { padding:8px 2px; font-size:13.5px; font-weight:600; cursor:pointer } .prints h4 { margin:10px 0 6px; font-size:13px; font-weight:600; color:#c9cff5 }
+.prints-row { display:grid; grid-template-columns:repeat(6,1fr); gap:6px } #panel .prints-row button { min-width:0; height:44px; margin:0; padding:3px; display:grid; place-items:center } .prints-row canvas { max-width:100%; max-height:36px } #panel .prints-row button.active { border-color:#fff; outline:2px solid #fff }
+.prints label { display:flex; align-items:center; justify-content:space-between; gap:10px; margin:9px 0; font-size:13px } .prints label input { width:200px }
 #panel #drive-places .places { grid-template-columns:1fr 1fr; gap:8px }
 #panel [data-place] { height:78px; border-radius:11px }
 #panel #drive-diner { padding:10px; margin:0 0 10px }

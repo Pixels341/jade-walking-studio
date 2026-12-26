@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { WATER } from './drive/map.js';
 import { calmly } from './calm.js';
+import { weaveOf } from './outfit/fabric.js';
 
 /** How a material was drawn before any dirt, and the materials that show dirt. */
 const clean = new WeakMap(), dirty = new WeakSet(), before = new WeakMap();
@@ -44,7 +45,7 @@ export const unsoiled = (m) => before.get(m) ?? [m.onBeforeCompile, m.customProg
 /** Whether a material shows dirt already. */
 export const soiled = (m) => dirty.has(m);
 /** The same material once more, for somebody else who gets dirty by themselves. */
-const twinOf = (m) => { const n = m.clone(), [make, key] = clean.get(m) ?? [m.onBeforeCompile, m.customProgramCacheKey]; n.customProgramCacheKey = key; n.onBeforeCompile = (s, r) => { make?.call(n, s, r); if (s.uniforms.eyesNear) s.uniforms.eyesNear = { value: 0 }; }; return n; };   // you do not look through their eyes (see eyes.js)
+const twinOf = (m, scene) => { const n = m.clone(), [make, key] = clean.get(m) ?? [m.onBeforeCompile, m.customProgramCacheKey]; n.customProgramCacheKey = key; n.onBeforeCompile = (s, r) => { make?.call(n, s, r); if (s.uniforms.eyesNear) s.uniforms.eyesNear = { value: 0 }; const w = weaveOf(scene); if (w && s.uniforms.swD) Object.assign(s.uniforms, w); }; return n; };   // you do not look through their eyes (see eyes.js)
 
 export class Grime {
   /** scene: the body with its skinned meshes. own: true if it may change the materials it finds, false to make copies of its own. */
@@ -55,7 +56,7 @@ export class Grime {
     const meshes = []; const hairdo = []; scene.traverse((o) => { if (o.isSkinnedMesh) (o.userData.hairdo || o.userData.outfit ? hairdo : meshes).push(o); }); const box = new THREE.Box3(), v = V(); this.scene = scene;
     for (const o of meshes) { if (!o.geometry.boundingBox) { const b = new THREE.Box3(), p = o.geometry.attributes.position; for (let i = 0; i < p.count; i++) { b.expandByPoint(v.fromBufferAttribute(p, i)); if (i % 4000 === 0) yield; } o.geometry.boundingBox = b; } if (![o.material].flat().some((m) => m.isMeshStandardMaterial && !CLEAN.test(m.name))) continue; box.union(o.geometry.boundingBox.clone().applyMatrix4(o.bindMatrix)); } box.expandByScalar(CELL * 1.5); const size = box.getSize(V()), dim = this.dim = size.toArray().map((x) => Math.max(2, Math.ceil(x / CELL))); this.from = box.min.clone(); this.data = new Uint8Array(dim[0] * dim[1] * dim[2] * 4); this.val = new Float32Array(dim[0] * dim[1] * dim[2] * 3);
     const t = this.tex = new THREE.Data3DTexture(this.data, ...dim); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = t.magFilter = THREE.LinearFilter; t.unpackAlignment = 1; t.needsUpdate = true; this.u = { gDirt: { value: t }, gFrom: { value: this.from }, gSize: { value: V(dim[0] * CELL, dim[1] * CELL, dim[2] * CELL) }, gOn: { value: 0 } };
-    const done = new Map(), mine = (m) => { if (!done.has(m)) { let n = m; if (!own) n = twinOf(m); else if (clean.has(m)) [m.onBeforeCompile, m.customProgramCacheKey] = clean.get(m); else clean.set(m, [m.onBeforeCompile, m.customProgramCacheKey]); done.set(m, soil(n, this.u)); } return done.get(m); }; for (const o of [...meshes, ...hairdo]) o.material = Array.isArray(o.material) ? o.material.map(mine) : mine(o.material);   // another hairstyle or outfit gets dirty too, but comes and goes (hair/wear.js, outfit/wear.js)
+    const done = new Map(), mine = (m) => { if (!done.has(m)) { let n = m; if (!own) n = twinOf(m, scene); else if (clean.has(m)) [m.onBeforeCompile, m.customProgramCacheKey] = clean.get(m); else clean.set(m, [m.onBeforeCompile, m.customProgramCacheKey]); done.set(m, soil(n, this.u)); } return done.get(m); }; for (const o of [...meshes, ...hairdo]) o.material = Array.isArray(o.material) ? o.material.map(mine) : mine(o.material);   // another hairstyle or outfit gets dirty too, but comes and goes (hair/wear.js, outfit/wear.js)
     // points all over the surface, about one in every little cube, with the bones that move them
     const seen = new Set(), at = [], bone = [], weight = [], set = []; this.sets = []; for (const o of meshes) {
       if (![o.material].flat().some((m) => dirty.has(m))) continue; let s = this.sets.findIndex((x) => x.k === o.skeleton && x.b.equals(o.bindMatrix)); if (s < 0) { s = this.sets.length; this.sets.push({ k: o.skeleton, b: o.bindMatrix, m: null }); } const g = o.geometry.attributes, p = g.position, hair = /hair|strand/i.test(o.name + [o.material].flat()[0].name); for (let i = 0; i < p.count; i += hair ? 3 : 1) { if (i % 3000 === 0) yield; v.fromBufferAttribute(p, i).applyMatrix4(o.bindMatrix); const key = ((v.x + 4) / NEAR | 0) + 1e3 * ((v.y + 4) / NEAR | 0) + 1e6 * ((v.z + 4) / NEAR | 0); if (seen.has(key)) continue; seen.add(key); at.push(v.x, v.y, v.z); set.push(s); for (const c of 'XYZW') { bone.push(g.skinIndex['get' + c](i)); weight.push(g.skinWeight['get' + c](i)); } }

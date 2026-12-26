@@ -9,6 +9,7 @@ import { VenueView } from '../venue/venueview.js';
 import { ParkView } from '../skate/parkview.js';
 import { AIR, NOISE, grain, groundMaterial, has } from './land.js';
 import { blacktop, canvas } from './canvas.js';
+import { fuse } from './fuse.js';
 import { poleLine } from './nature.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), flat = (m) => { m.raycast = () => {}; return m; }, STEP = 128;
@@ -36,7 +37,7 @@ export class Country {
     this.soil = soil;
   }
   /** Built piece by piece, see World. */
-  *steps() { yield* this.ground(this.soil); yield* this.roads(); for (const part of ['sea', 'woods', 'furniture', 'signs', 'lighthouse', 'pier', 'village']) { yield; this[part](); } yield; this.riviera = new Riviera(this); yield* this.riviera.steps(); yield; yield* new ParkView(this).steps(); yield; this.home = new HomeView(this); yield* this.home.steps(); yield; this.venues = new VenueView(this); yield* this.venues.steps(); }
+  *steps() { yield* this.ground(this.soil); yield* this.roads(); fuse(this.root, (o) => ['Road', 'Shoulder', 'Car park'].includes(o.name)); yield; fuse(this.root, (o) => o.name === 'Hills', { size: 12 }); for (const part of ['sea', 'woods', 'furniture', 'signs', 'lighthouse', 'pier', 'village']) { yield; this[part](); } yield; this.riviera = new Riviera(this); yield* this.riviera.steps(); fuse(this.root, (o) => o.name === 'Shoulder'); yield; yield* new ParkView(this).steps(); yield; this.home = new HomeView(this); yield* this.home.steps(); yield; this.venues = new VenueView(this); yield* this.venues.steps(); }
   add(g, m, name, shadow = true) { const o = flat(new THREE.Mesh(g, m)); o.name = name; o.receiveShadow = shadow; this.root.add(o); return o; }
   solid(x, z, r, top, crown = 0) { const o = this.map.addSolid(x, z, r, top, crown); this.solids.push(o); return o; }
   put(id, items, o = {}) { const s = this.world.nature.land.add(id, items, { root: this.root, name: 'Street things', ...o }); if (s) this.sets.push(s); return items; }

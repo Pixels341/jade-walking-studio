@@ -9,6 +9,7 @@ import { Hair } from './hair.js';
 import { Grime } from '../grime.js';
 import { CARS } from './cars.js';
 import { dress, hairOf, sameHair } from '../hair/salon.js';
+import { Fabric } from '../outfit/fabric.js';
 import { attire, wornBy } from '../outfit/wardrobe.js';
 import { clean } from './controls.js';
 import { clamp } from './map.js';
@@ -50,7 +51,7 @@ export function twin(avatar) {
   const face = FACE.map((n) => (vrm.expressionManager?.getExpression(n)?.binds ?? []).filter((b) => b.primitives && Number.isInteger(b.index)).flatMap((b) => b.primitives.map((m) => [pair.get(m), b.index, b.weight])).filter(([m]) => m?.morphTargetInfluences));
   // the half-way joints that keep shoulders and hips round
   const half = [...(vrm.nodeConstraintManager?.constraints ?? [])].filter((c) => c.source && c.destination).map((c) => ({ node: pair.get(c.destination), from: pair.get(c.source), rest: c._dstRestQuat.clone(), back: c._invSrcRestQuat.clone(), weight: c.weight }));
-  scene.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.visible = true; } }); return { scene, limbs, half, manager, face, person: avatar.person, rest: avatar.rest, raw: Object.fromEntries(Object.entries(avatar.raw ?? {}).map(([n, b]) => [n, pair.get(b)])) };
+  scene.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; o.visible = true; } }); return { scene, limbs, half, manager, face, person: avatar.person, rest: avatar.rest, raw: Object.fromEntries(Object.entries(avatar.raw ?? {}).map(([n, b]) => [n, pair.get(b)])), ...(avatar.fabric?.ready ? { fabric: new Fabric({ scene, manager, joints: Object.fromEntries(Object.entries(avatar.joints).map(([n, b]) => [n, pair.get(b)])) }, avatar.fabric) } : {}) };
 }
 /** The name over the other player's head. draw(share, down): how much health is left, shown only once something is missing. */
 function label(text) {
@@ -71,7 +72,9 @@ export class Remote {
   /** The other player has another hairstyle. */
   async comb(hair) { this.styled = hair; const { body } = this; if (!body.person || sameHair(hairOf(body), hair)) return; body.dirt ??= this.dirt; await dress(body, hair, this.settle).catch((e) => console.error(e)); if (this.gone || this.body !== body) return; this.gather(); }
   /** The other player has other clothes on. */
-  async clothe(id) { this.clad = id; const { body } = this; if (!body.person || wornBy(body) === id) return; body.dirt ??= this.dirt; await attire(body, id, this.settle).catch((e) => console.error(e)); if (this.gone || this.body !== body) return; this.gather(); this.worn?.(); }
+  async clothe(id) { this.clad = id; const { body } = this; if (!body.person || wornBy(body) === id) return; body.dirt ??= this.dirt; await attire(body, id, this.settle).catch((e) => console.error(e)); if (this.gone || this.body !== body) return; this.gather(); this.print(); this.worn?.(); }
+  /** The other player's own pictures on their clothes. They are for what these wear now: while the next outfit is still on its way they wait. */
+  print(list = this.prints, pics = this.printed) { this.prints = list; this.printed = pics; const f = this.body.fabric; if (list && pics && f?.ready && wornBy(this.body) === (this.clad ?? '')) f.prints.set(list, pics); }
   /** The other player says how much health is left. */
   life(health, down) { const share = clamp(health / 100, 0, 1), key = `${Math.round(share * 60)}${down ? 'd' : ''}`; if (key === this.lives) return; this.lives = key; this.tag.userData.draw(share, down); }
   receive(buffer, now) {
@@ -81,7 +84,7 @@ export class Remote {
   async be(avatar, hair = { style: '', color: '' }, outfit = '') {
     // got ready in the background; until then they stay who they were
     const next = this.next = twin(avatar); next.scene.visible = false; this.root.add(next.scene); this.styled = hair; this.clad = outfit; const soil = await Grime.slowly(next.scene, false).catch((e) => console.error(e)); next.dirt = soil ?? null; await this.settle(next.scene).catch(() => {}); if (!this.gone && this.next === next) { await attire(next, outfit, this.settle).catch((e) => console.error(e)); await dress(next, hair, this.settle).catch((e) => console.error(e)); } if (this.gone || this.next !== next) { next.scene.removeFromParent(); next.outfit?.drop(); soil?.dispose(); return; } this.dirt?.dispose(); this.dirt = soil ?? null; this.dirtOf = next;
-    this.avatar = avatar; const old = this.body; old.scene.removeFromParent(); old.hairdo?.drop(); old.outfit?.drop(); for (const m of this.meshes) m[0].skeleton?.dispose?.(); this.body = next; next.scene.visible = true; this.meshes = []; this.gather(); this.settled = false; this.hair.riding = false; this.worn?.(); if (this.styled !== hair) this.comb(this.styled); if (this.clad !== outfit) this.clothe(this.clad);
+    this.avatar = avatar; const old = this.body; old.scene.removeFromParent(); old.hairdo?.drop(); old.outfit?.drop(); for (const m of this.meshes) m[0].skeleton?.dispose?.(); this.body = next; next.scene.visible = true; this.meshes = []; old.fabric?.prints?.drop(); this.gather(); this.print(); this.settled = false; this.hair.riding = false; this.worn?.(); if (this.styled !== hair) this.comb(this.styled); if (this.clad !== outfit) this.clothe(this.clad);
   }
   /** Where a joint of the other player is, and how it is turned against its rest. */
   spot(name) { return this.limb(name)?.node.getWorldPosition(new THREE.Vector3()) ?? null; }
@@ -121,5 +124,5 @@ export class Remote {
     const head = this.spot('head'), rise = head ? head.y - this.root.position.y + .42 : 2.05; this.above = this.above === undefined || Math.abs(this.above - rise) > 1.6 ? rise : this.above + (rise - this.above) * .12;   // over the head, also when somebody lies or sits
     const top = this.root.position.clone().setY(this.root.position.y + this.above), size = clamp(apart * .060, .42, 6); if (head) { top.x = head.x; top.z = head.z; } this.tag.position.copy(top).y += size * .2; this.tag.scale.set(size, size * .281, 1); this.tag.material.opacity = clamp((apart - 2.5) / 2.5, 0, 1) * (now - this.heard > 2500 ? .35 : 1);
   }
-  dispose() { this.gone = true; this.body.hairdo?.drop(); this.body.outfit?.drop(); this.view.dispose(); this.group.removeFromParent(); this.tag.material.map.dispose(); this.tag.material.dispose(); for (const m of this.meshes) m[0].skeleton?.dispose?.(); }
+  dispose() { this.gone = true; this.body.fabric?.prints?.drop(); this.body.hairdo?.drop(); this.body.outfit?.drop(); this.view.dispose(); this.group.removeFromParent(); this.tag.material.map.dispose(); this.tag.material.dispose(); for (const m of this.meshes) m[0].skeleton?.dispose?.(); }
 }

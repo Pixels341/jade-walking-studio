@@ -45,17 +45,16 @@ function detailPicture() {
     }
   };
   slope(skin, 1.1, 0); slope(cloth, .9, 2);
-  return [out, out2].map((data) => {
-  const t = new THREE.DataTexture(data, n, n, THREE.RGBAFormat);
+  // both lie in one texture: a graphics card gives every material only sixteen of them
+  const both = new Uint8Array(8 * n * n); both.set(out); both.set(out2, 4 * n * n); const t = new THREE.DataArrayTexture(both, n, n, 2);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
   t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true;
   return t;
-  });
 }
 let detail = null;
 
-const HEAD = `
-uniform sampler2D lookTile; uniform sampler2D lookKnit; uniform vec4 lookScale;
+const FINE = 'uniform highp sampler2DArray lookFine;\n#define lookTile( u ) texture( lookFine, vec3( u, 0. ) )\n#define lookKnit( u ) texture( lookFine, vec3( u, 1. ) )\n', HEAD = `
+${FINE} uniform vec4 lookScale;
 float lookSkin = 0.; float lookCloth = 0.;
 vec3 lookSoft( const in float d, const in float nl ) {
   vec3 w = vec3( .30, .13, .08 ), s = saturate( ( vec3( d ) + w ) / ( 1. + w ) );
@@ -83,7 +82,7 @@ export function ownColour(s) {
  */
 function dress(m, kind, tiles, byPoint = false) {
   detail ??= detailPicture();
-  const uniforms = { lookTile: { value: detail[0] }, lookKnit: { value: detail[1] }, lookScale: { value: new THREE.Vector4(...tiles) } };
+  const uniforms = { lookFine: { value: detail }, lookScale: { value: new THREE.Vector4(...tiles) } };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms); if (kind === 'body') ownColour(s);
     const swap = (a, b) => { if (!s.fragmentShader.includes(a)) throw new Error('shader: ' + a); s.fragmentShader = s.fragmentShader.replace(a, b); };
@@ -92,11 +91,11 @@ function dress(m, kind, tiles, byPoint = false) {
       .replace('reflectedLight.directDiffuse += irradiance *', 'reflectedLight.directDiffuse += lookSoft( dot( geometryNormal, directLight.direction ), dotNL ) * directLight.color *'));
     swap('#include <color_fragment>', `#include <color_fragment>
       { vec3 c = sqrt( diffuseColor.rgb ); lookSkin = ${kind === 'body' ? 'smoothstep( .06, .16, c.r - c.b ) * smoothstep( .30, .48, c.r )' : '1.'}; lookCloth = 1. - lookSkin; }
-      ${kind === 'body' ? 'diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.15 + vec3( .0085, .0086, .0092 ), lookCloth ); diffuseColor.rgb *= 1. + lookCloth * ( ( texture2D( lookKnit, vMapUv * lookScale.y ).r - .5 ) * 1.1 + ( texture2D( lookKnit, vMapUv * 9. ).g - .5 ) * .8 );' : ''}`);
+      ${kind === 'body' ? 'diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * 1.15 + vec3( .0085, .0086, .0092 ), lookCloth ); diffuseColor.rgb *= 1. + lookCloth * ( ( lookKnit( vMapUv * lookScale.y ).r - .5 ) * 1.1 + ( lookKnit( vMapUv * 9. ).g - .5 ) * .8 );' : ''}`);
     if (kind !== 'face') {
       swap('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', `mapN.xy *= normalScale;
-        mapN.xy += ( texture2D( lookTile, vNormalMapUv * lookScale.x ).rg - .5 ) * lookScale.z * lookSkin;
-        mapN.xy += ( texture2D( lookTile, vNormalMapUv * lookScale.y ).ba - .5 ) * lookScale.w * lookCloth;`));
+        mapN.xy += ( lookTile( vNormalMapUv * lookScale.x ).rg - .5 ) * lookScale.z * lookSkin;
+        mapN.xy += ( lookTile( vNormalMapUv * lookScale.y ).ba - .5 ) * lookScale.w * lookCloth;`));
       if (kind === 'body') swap('#include <opaque_fragment>', `{ bool front = ${byPoint ? 'faceDirection > 0.' : 'gl_FrontFacing'}; float rim = front ? pow( 1. - saturate( abs( dot( normal, normalize( vViewPosition ) ) ) ), 2.4 ) : 0.; if ( ! front ) outgoingLight *= .5;   // the inside of a fold lies in shade
         // cloth pulled out of shape between two limbs: the surface no longer faces where its points say; that is always a hollow, so it lies in shade too
         float fits = ${byPoint ? '1.' : 'mix( 1., smoothstep( .10, .62, dot( normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ), nonPerturbedNormal ) ), lookCloth )'}; rim *= fits; outgoingLight *= mix( .22, 1., fits );
@@ -112,12 +111,12 @@ function dress(m, kind, tiles, byPoint = false) {
  * @param pic null for pieces without a picture, or { tile: how often the weave repeats across the picture, hide: 0 cloth to 1 leather, without weave and fuzz }
  */
 export function cloth(m, pic) {
-  detail ??= detailPicture(); const uniforms = { lookKnit: { value: detail[1] }, lookTile: { value: detail[0] }, lookWeave: { value: new THREE.Vector2(pic?.tile ?? 1, 1 - (pic?.hide ?? 0)) } };
+  detail ??= detailPicture(); const uniforms = { lookFine: { value: detail }, lookWeave: { value: new THREE.Vector2(pic?.tile ?? 1, 1 - (pic?.hide ?? 0)) } };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms); const swap = (a, b) => { if (!s.fragmentShader.includes(a)) throw new Error('shader: ' + a); s.fragmentShader = s.fragmentShader.replace(a, b); };
-    swap('#include <lights_physical_pars_fragment>', 'uniform sampler2D lookKnit, lookTile; uniform vec2 lookWeave;\n' + THREE.ShaderChunk.lights_physical_pars_fragment);
-    if (pic) { swap('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb *= 1. + lookWeave.y * ( ( texture2D( lookKnit, vMapUv * lookWeave.x ).r - .5 ) * .62 + ( texture2D( lookKnit, vMapUv * 7. ).g - .5 ) * .28 );'); swap('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor *= sampledDiffuseColor.a;');
-      swap('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale; mapN.xy += ( texture2D( lookTile, vNormalMapUv * lookWeave.x ).ba - .5 ) * .70 * lookWeave.y;')); }
+    swap('#include <lights_physical_pars_fragment>', FINE + 'uniform vec2 lookWeave;\n' + THREE.ShaderChunk.lights_physical_pars_fragment);
+    if (pic) { swap('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.rgb *= 1. + lookWeave.y * ( ( lookKnit( vMapUv * lookWeave.x ).r - .5 ) * .62 + ( lookKnit( vMapUv * 7. ).g - .5 ) * .28 );'); swap('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor *= sampledDiffuseColor.a;');
+      swap('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale; mapN.xy += ( lookTile( vNormalMapUv * lookWeave.x ).ba - .5 ) * .70 * lookWeave.y;')); }
     swap('#include <opaque_fragment>', `{ float rim = gl_FrontFacing ? pow( 1. - saturate( abs( dot( normal, normalize( vViewPosition ) ) ) ), 2.4 ) : 0.; if ( ! gl_FrontFacing ) outgoingLight *= .5;   // the inside lies in shade
         outgoingLight += ( reflectedLight.directDiffuse + reflectedLight.indirectDiffuse ) * rim * 1.3 * lookWeave.y; }
         #include <opaque_fragment>`);

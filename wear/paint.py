@@ -10,7 +10,7 @@ def spread(c, on, n=10):
         for ax, d in ((0, 1), (0, -1), (1, 1), (1, -1)): m = np.roll(on, d, ax) & ~on; c[m] = np.roll(c, d, ax)[m]; on |= m
     return c, on
 if __name__ == '__main__':
-    A = sys.argv[sys.argv.index('--') + 1:]; size = int(A[2]); os.makedirs(A[1], exist_ok=True); todo = [d for d in (DESIGNS if A[3] == 'all' else A[3].split(','))]; part = os.environ.get('PART')
+    A = sys.argv[sys.argv.index('--') + 1:]; size = int(A[2]); os.makedirs(A[1], exist_ok=True); todo = [d for d in (DESIGNS if A[3] == 'all' else A[3].split(',')) if DESIGNS[d][0] != 'skirt']; part = os.environ.get('PART')
     if part: i, n = map(int, part.split('/')); todo = sorted(todo, key=lambda d: DESIGNS[d][0]); todo = todo[i * len(todo) // n:(i + 1) * len(todo) // n]
     F = {}; t0 = time.time()
     for d in todo:

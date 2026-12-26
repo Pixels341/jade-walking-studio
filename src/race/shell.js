@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { clamp, mix } from '../drive/map.js';
 import { engine } from '../drive/dash.js';
 import { Seat, WHEEL_TURN } from '../drive/seat.js';
-import { pieces, surface } from '../drive/land.js';
+import { ONE as SOLO, pieces, surface } from '../drive/land.js';
 import { Body, nameTag } from '../play/body.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), PIVOT = .32, WHEELS = [[1, 1], [-1, 1], [1, -1], [-1, -1]]; let glow;
@@ -15,14 +15,14 @@ const blob = {}, shade = () => { const c = document.createElement('canvas'); c.w
 export class Shell {
   /** n: a number of its own, for its own paint. set: the light body of the driver (body.js). */
   constructor(scene, spec, { n = 0, colour = '#0f3fa6', set, name, cloth, hair, tag = '#ffcf5a' }) {
-    this.spec = spec; this.scene = scene; this.name = name; this.root = new THREE.Group(); this.root.name = 'Racer ' + name; const body = this.body = new THREE.Group(); this.root.add(body); const coat = this.coat = surface('coat', { racer: n }); coat.color.set(spec.bare ? '#aab0b6' : colour);
-    const build = (list) => { const g = new THREE.Group(); for (const [mat, geo, kind] of list) { const m = new THREE.Mesh(geo, kind === 'coat' ? coat : mat); m.receiveShadow = true; m.castShadow = kind !== 'glass'; if (kind === 'glass') m.renderOrder = 2; m.raycast = () => {}; g.add(m); } return g; };
-    this.near = build(pieces('park_' + spec.id, 0)); this.far = build(pieces('park_' + spec.id, 1, ['chrome', 'gloss', 'suede'])); body.add(this.near, this.far);
+    this.spec = spec; this.scene = scene; this.name = name; this.root = new THREE.Group(); this.root.name = 'Racer ' + name; const body = this.body = new THREE.Group(); this.root.add(body); const coat = this.coat = surface('coat', { racer: n, one: true }); coat.color.set(spec.bare ? '#aab0b6' : colour);
+    const build = (list) => { const g = new THREE.Group(); for (const [mat, geo, kind] of list) { const m = new THREE.Mesh(geo, kind === 'coat' ? coat : surface(kind, SOLO)); m.receiveShadow = true; m.castShadow = kind !== 'glass'; if (kind === 'glass') m.renderOrder = 2; m.raycast = () => {}; g.add(m); } return g; };
+    this.near = build(pieces('park_' + spec.id, 0, ['coat'])); this.far = build(pieces('park_' + spec.id, 1, ['coat'])); body.add(this.near, this.far);
     // four wheels in one go
-    const four = (list) => { const g = new THREE.Group(); for (const [mat, geo] of list) { const m = new THREE.InstancedMesh(geo, mat, 4); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.raycast = () => {}; g.add(m); } this.root.add(g); return g; }; this.wheelsNear = four(pieces('wheel_' + spec.id, 0)); this.wheelsFar = four(pieces('wheel_' + spec.id, 1, ['chrome', 'gloss']));
+    const four = (list) => { const g = new THREE.Group(); for (const [mat, geo] of list) { const m = new THREE.InstancedMesh(geo, mat, 4); m.frustumCulled = false; m.castShadow = m.receiveShadow = true; m.raycast = () => {}; g.add(m); } this.root.add(g); return g; }; this.wheelsNear = four(pieces('wheel_' + spec.id, 0, [])); this.wheelsFar = four(pieces('wheel_' + spec.id, 1, []));
     // a soft shadow where the car meets the road, and darkness behind the wheels
     const under = new THREE.Mesh(blob.g ??= new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), blob.m ??= new THREE.MeshBasicMaterial({ map: shade(), color: 0x000000, transparent: true, opacity: .82, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })); under.scale.set(spec.half[0] * 2 + .9, 1, spec.half[1] * 2 + .9); under.position.y = .015; under.renderOrder = 1; under.name = 'Contact'; this.root.add(under);
-    for (const f of [1, -1]) { const box = new THREE.Mesh(blob.box ??= new THREE.BoxGeometry(1, 1, 1), surface('dark')); box.scale.set((spec.track - .15) * 2, spec.radius + .02, spec.radius * 2 + .20); box.position.set(0, .16 + box.scale.y / 2, f * spec.wheelbase / 2); body.add(box); }
+    for (const f of [1, -1]) { const box = new THREE.Mesh(blob.box ??= new THREE.BoxGeometry(1, 1, 1), surface('dark', SOLO)); box.scale.set((spec.track - .15) * 2, spec.radius + .02, spec.radius * 2 + .20); box.position.set(0, .16 + box.scale.y / 2, f * spec.wheelbase / 2); body.add(box); }
     this.lamps = []; for (const [kind, x, y, dir, size] of spec.glows) if (kind === 'brake' || kind === 'head') for (const s of x ? [1, -1] : [1]) { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap(), color: kind === 'head' ? 0xf4f7ff : 0xff1a0c, blending: THREE.AdditiveBlending, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false })); o.position.set(s * x, y, dir * (spec.half[1] - .12)); o.scale.setScalar(size); o.visible = false; body.add(o); this.lamps.push({ o, kind, size }); }
     this.driver = new Body(set, scene, { cloth, hair, name }); body.add(this.driver.root); this.driver.root.position.set(spec.hip.x, 0, 0); this.driver.root.rotation.set(0, 0, 0); this.seat = new Seat(this.driver.frame, spec); this.wait = 0; this.tag = nameTag(name, tag); scene.add(this.root, this.tag); this.rpm = spec.engine.idle; this.gear = 1; this.turn = 0; this.level = 0;
   }

@@ -1,6 +1,7 @@
 // What a bullet meets first: ground, trees, buildings, cars, targets or somebody.
 import * as THREE from 'three';
 import { meet } from '../drive/cells.js';
+import { madeOf } from '../drive/land.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ray = new THREE.Raycaster(), UP = V(0, 1, 0);
 const SKIP = new Set(['Sky', 'Hills', 'Grass', 'Small plants', 'Reeds', 'Wires', 'Lake', 'Tree shade', 'Road', 'Shoulder', 'Car park', 'Kerb', 'Time jump', 'Shots', 'Shooting range', 'Flying cars', 'Train', 'Mud', 'Mud splats', 'Water in the air', 'Rings on the lake', 'Wet ground', 'Mist', 'Bots', 'Rings', 'Zone', 'Marker', 'Words']);
@@ -38,7 +39,7 @@ export class Hits {
   solid(list, from, dir, far, take, kind) {
     ray.set(from, dir); ray.near = 0; ray.far = far; ray.camera = this.armed.stage.camera; const seen = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
     const h = meet(list, ray).find((h) => h.face && !h.object.isPoints && h.object.material?.opacity !== 0 && !(h.object.material?.transparent && h.object.material.opacity < .08) && h.object.material?.blending !== THREE.AdditiveBlending && !h.object.material?.isShaderMaterial && !this.leaf(h.object) && seen(h.object)); if (!h) return;
-    take(h.distance, () => { const m = [h.object.material].flat()[h.face.materialIndex ?? 0], name = m?.name ?? '', n = h.face.normal.clone(); if (h.object.isInstancedMesh) { const M = new THREE.Matrix4(); h.object.getMatrixAt(h.instanceId, M); n.transformDirection(M); } n.transformDirection(h.object.matrixWorld); if (n.dot(dir) > 0) n.negate(); const trunk = /^(bark|wood|thatch)/.test(name); return { point: h.point.clone(), normal: n, object: h.object, instance: h.instanceId, kind: /glass|lens|clear/i.test(name) ? 'glass' : kind ?? (trunk ? 'wood' : KIND[name] ?? (m?.metalness > .5 ? 'metal' : 'stone')) }; });
+    take(h.distance, () => { const m = [h.object.material].flat()[h.face.materialIndex ?? 0], made = madeOf(h), name = made ?? m?.name ?? '', n = h.face.normal.clone(); if (h.object.isInstancedMesh) { const M = new THREE.Matrix4(); h.object.getMatrixAt(h.instanceId, M); n.transformDirection(M); } n.transformDirection(h.object.matrixWorld); if (n.dot(dir) > 0) n.negate(); const trunk = /^(bark|wood|thatch)/.test(name); return { point: h.point.clone(), normal: n, object: h.object, instance: h.instanceId, kind: /glass|lens|clear/i.test(name) ? 'glass' : kind ?? (trunk ? 'wood' : KIND[name] ?? (m?.metalness > .5 ? 'metal' : 'stone')) }; });
   }
   /** Bullets go through leaves. */
   leaf(o) { return o.userData.part === 'leaf' || o.userData.part === 'blade'; }

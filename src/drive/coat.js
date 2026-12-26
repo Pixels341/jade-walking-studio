@@ -116,4 +116,4 @@ function film(images) {
   const c = document.createElement('canvas'); c.width = c.height = SIDE; const g = c.getContext('2d', { willReadFrequently: true }), all = new Uint8Array(SIDE * SIDE * 4 * images.length); images.forEach((im, n) => { g.clearRect(0, 0, SIDE, SIDE); g.save(); g.translate(0, SIDE); g.scale(1, -1); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, SIDE, SIDE); g.restore(); const d = g.getImageData(0, 0, SIDE, SIDE).data; for (let i = 0; i < d.length; i += 4) { const a = d[i + 3]; if (a < 255) { d[i] = d[i] * a / 255; d[i + 1] = d[i + 1] * a / 255; d[i + 2] = d[i + 2] * a / 255; } } all.set(d, SIDE * SIDE * 4 * n); });
   const t = new THREE.DataArrayTexture(all, SIDE, SIDE, images.length); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 }
-export { tone };
+export { film, tone };

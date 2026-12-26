@@ -20,7 +20,9 @@ import { Drive } from './drive/drive.js';
 import { Picker } from './hair/picker.js';
 import { dress, hairOf, lastHair } from './hair/salon.js';
 import { Grime } from './grime.js';
+import { full } from './menu/full.js';
 import { Rack } from './outfit/picker.js';
+import { Stickers } from './outfit/stick.js';
 import { attire, lastOutfit, wornBy } from './outfit/wardrobe.js';
 import { PEOPLE, lastPerson, loadPerson, nameOf, personById, rememberPerson } from './people.js';
 
@@ -43,7 +45,7 @@ const drive = new Drive({ stage, walk, settings, toast });
 let avatar = null;
 let trackerReady = null;
 let starting=false, attempt=0, fallback=false, engineMessage='Preparing tracking…', engineError='', cameraError='';
-const title='Jade • Walking Studio 4.0';
+const title='Jade • Walking Studio 4.1';
 const engineOptions=()=>({gpu:settings.gpu&&!fallback,poseModel:activePoseModel(),enable:enabledTasks()});
 function cameraInfo(){
  const current=tracker.stream?.getVideoTracks()?.[0];
@@ -155,7 +157,7 @@ function wear(next) {
   $('recenter').querySelector('span').textContent = 'Center ' + nameOf(avatar);
   if (avatar.person) $('save-jade').textContent = `Save ${nameOf(avatar)} as VRM`;
   window.__app.avatar = avatar;
-  showPeople();
+  showPeople(); prints.dress(avatar);
 }
 
 let choosing = null, hairs = null, clothes = null;
@@ -176,9 +178,10 @@ async function wearHair(hair) {
 const haircut = { person: () => (choosing ? '' : avatar?.person ?? ''), now: () => hairOf(avatar), pick: wearHair }; hairs = new Picker($('hair'), haircut); drive.venues.barber.hair = haircut;
 async function wearOutfit(id) {
   const body = avatar; if (!body?.person) return false; $('wear-state').textContent = 'One moment';
-  try { await attire(body, id, settle); drive.attired(); drive.tellWho(); return true; } catch (err) { console.error(err); toast('This outfit could not be loaded. Keep the assets folder beside this page.', 'error', 6000); return false; } finally { $('wear-state').textContent = ''; }
+  try { await attire(body, id, settle); drive.attired(); prints.dress(body); drive.tellWho(); return true; } catch (err) { console.error(err); toast('This outfit could not be loaded. Keep the assets folder beside this page.', 'error', 6000); return false; } finally { $('wear-state').textContent = ''; }
 }
 clothes = new Rack($('outfit'), { person: () => (choosing ? '' : avatar?.person ?? ''), now: () => wornBy(avatar), pick: wearOutfit });
+const prints = new Stickers($('prints'), { avatar: () => (choosing ? null : avatar), stage, garage: () => drive.garage, toast, changed: () => drive.tellWho() }); drive.garage.onArrived = () => prints.arrived();
 /** Become somebody else, on the spot. Not while sitting in a car. */
 async function choosePerson(id) {
   if (choosing || avatar?.person === id || !drive.maySwap()) return;
@@ -199,7 +202,7 @@ async function choosePerson(id) {
     console.error(err);
     toast(`Could not load ${personById(id).name}. Keep the assets folder beside this page.`, 'error', 8000);
   } finally {
-    choosing = null; showPeople(); note.remove();
+    choosing = null; showPeople(); prints.show(); note.remove();
   }
 }
 
@@ -616,8 +619,18 @@ function frame(t) {
 
 // ------------------------------------------------------------------ startup
 
+/** The first picture, until there is something to see. It takes the place of the note that drive.start shows otherwise. */
+const opening = {
+  el: $('opening'), k: 0,
+  at(k, text) { this.k = Math.max(this.k, k); this.el.style.setProperty('--k', this.k.toFixed(3)); if (text) $('opening-text').textContent = text; },
+  get textContent() { return $('opening-text').textContent; }, set textContent(t) { const p = /(\d+) %/.exec(t); this.at(p ? .75 + p[1] / 400 : .75, t); },
+  remove() { this.at(1); }, done() { if (this.over) return; this.over = true; this.at(1); this.el.classList.add('gone'); setTimeout(() => this.el.remove(), 900); },
+};
+/** Browsers give a page sound and the full screen only after the first key or click. */
+function waken() { const go = () => { for (const n of ['pointerdown', 'keydown']) window.removeEventListener(n, go, true); if (!drive.active) return; drive.sound.start(); full.enter(); }; for (const n of ['pointerdown', 'keydown']) window.addEventListener(n, go, true); }
+
 const glue = new Glue(drive, stage);
-window.__app = { glue, choosePerson, walk, settings, stage, tracker, track, bodySolver, faceSolver, avatar, loadModel, dual, secondary, drive };
+window.__app = { glue, prints, choosePerson, walk, settings, stage, tracker, track, bodySolver, faceSolver, avatar, loadModel, dual, secondary, drive };
 applyVisibility();
 showCalibration();
 updateCameraButton();
@@ -632,7 +645,10 @@ stage.compiled(stage.scene, true);
     if(!avatar){stage.casts(body);await attire(body,lastOutfit(who.id)).catch(e=>console.error(e));await dress(body,lastHair(who.id)).catch(e=>console.error(e));await stage.compiled(body.vrm.scene)}
     if(!avatar){wear(body);stage.frame('full',avatar)}
   } catch (e) {console.error(e);toast('Choose a VRM model using Open VRM.', 'warn');}
-  choosing=null;showPeople();
+  choosing=null;showPeople();prints.show();
+  // the game begins outside; with #room behind the address it begins in the room
+  if (avatar && location.hash !== '#room') { opening.at(.3, 'Building the world…'); drive.progress = (n) => opening.at({ car: .36, map: .40, landscape: .50, world: .68, shop: .72 }[n] ?? 0); drive.menu.away(); await drive.start(null, opening); waken(); }
+  opening.done();
   if (!avatar) $('empty-state').classList.remove('hidden');
   initTracker().catch(failedEngine);
   if (navigator.mediaDevices?.enumerateDevices) {

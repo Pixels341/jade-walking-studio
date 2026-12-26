@@ -23,7 +23,7 @@ export class Show {
   constructor(shop, plan) { this.shop = shop; this.plan = plan; this.at = shop.lot; const g = this.live = new THREE.Group(); g.name = 'Neon Alley things'; shop.group.add(g); this.signs(); this.pool(); this.hockey(); this.lanes(); this.hoops(); this.cabinets(); this.life = new Life(this); this.props = new Props(this); g.traverse((o) => { o.userData.moves = true; if (o.isMesh) o.raycast = () => {}; }); }
   many(geometry, material, n, parent = this.live) { const m = new THREE.InstancedMesh(geometry, material, n); m.frustumCulled = false; for (let i = 0; i < n; i++) m.setMatrixAt(i, GONE); m.name = 'Neon Alley things'; parent.add(m); return m; }
   one(geometry, material, parent = this.live) { const m = new THREE.Mesh(geometry, material); m.name = 'Neon Alley things'; parent.add(m); return m; }
-  tick(dt, eye, d) { this.live.visible = d < 60; if (d > 46) return; this.attract(dt); this.life.tick(dt); this.props.tick(dt, d); this.things.tick(eye); if (Math.abs(this.up - this.raise) > .002) { this.up += (this.raise - this.up) * (1 - Math.exp(-dt * 3)); this.bumpers.position.y = this.up; this.bumpers.visible = this.up > -.08; } }
+  tick(dt, eye, d) { this.live.visible = d < 42; if (d > 46) return; this.attract(dt); this.life.tick(dt); this.props.tick(dt, d); this.things.tick(eye); if (Math.abs(this.up - this.raise) > .002) { this.up += (this.raise - this.up) * (1 - Math.exp(-dt * 3)); this.bumpers.position.y = this.up; this.bumpers.visible = this.up > -.08; } }
   slate(w, h) { return new Slate(w, h); }
   /** The rails beside the lanes come up, or go down again. */
   rails(on) { this.raise = on ? .065 : -.09; }

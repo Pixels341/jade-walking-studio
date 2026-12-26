@@ -8,6 +8,7 @@ import { SHOP, mix, smooth } from './map.js';
 import { BEAMS, DESIGNS, DOORS, FINISHES, HORNS, MAX, RIMS, SHINE, TINTS, TYRES, WHEELS, WIDTHS, inkOf, isPicture, isPlain, loadLooks, otherOf, picturesOf, plain, readLook, saveLook } from './look.js';
 import { slide } from './puddle.js';
 import { ART, draw } from './art.js';
+import { usedPrints } from '../outfit/print.js';
 import { Pictures, READY } from './pictures.js';
 import { upright } from './coat.js';
 import { loadRims, portraits } from './rims.js';
@@ -34,7 +35,7 @@ export function walls() {
 
 export class Garage {
   constructor(drive) {
-    this.drive = drive; this.looks = loadLooks(); this.phase = 'out'; this.armed = true; this.tab = 'paint'; this.chosen = -1; this.theirs = {}; this.spin = false; this.gaze = new Gaze(); this.spots = {}; this.pics = new Pictures({ keep: true, ready: () => this.arrived() }); this.other = new Pictures({ ready: () => this.drive.remote?.paint() }); this.buildPanel();
+    this.drive = drive; this.looks = loadLooks(); this.phase = 'out'; this.armed = true; this.tab = 'paint'; this.chosen = -1; this.theirs = {}; this.spin = false; this.gaze = new Gaze(); this.spots = {}; this.pics = new Pictures({ keep: true, ready: () => this.arrived() }); this.other = this.theirPictures(); this.buildPanel();
     const used = new Set(Object.values(this.looks).flatMap(picturesOf)); for (const id of this.more()) used.add(id); this.pics.tidy(used);
   }
   /** True while your car is being worked on. */
@@ -159,7 +160,7 @@ export class Garage {
 
   // ---------------------------------------------------------------- changing the car
   paint() { const d = this.drive; this.stamp = (this.stamp ?? 0) + 1; if (d.own?.spec.id === this.id) d.paintOwn(); }
-  arrived() { const d = this.drive; if (d.own) { d.paintOwn(); this.list(); if (this.on) this.slides(); } }
+  arrived() { this.onArrived?.(); const d = this.drive; if (d.own) { d.paintOwn(); this.list(); if (this.on) this.slides(); } }
   /** Gets the pictures of a car from the disk. */
   fetch(id) { const l = picturesOf(this.lookOf(id)); if (l.length) this.pics.want(l); }
   /** done: false while a slider or a colour is still being moved. */
@@ -178,8 +179,9 @@ export class Garage {
   }
   async send(id) { const { net } = this.drive; await this.pics.want([id]); let n = 0; for (const piece of this.pics.pieces(id)) { if (this.drive.net !== net) return; net?.tellOther(piece); if (++n % 24 === 0) await sleep(30); } }
   /** Pictures that are used on something else than a car. */
-  more() { return [loadDesign().picture].filter(Boolean); }
-  left() { this.theirs = {}; this.other = new Pictures({ ready: () => this.drive.remote?.paint() }); }
+  more() { return [loadDesign().picture, ...usedPrints()].filter(Boolean); }
+  left() { this.theirs = {}; this.other = this.theirPictures(); }
+  theirPictures() { return new Pictures({ ready: () => { this.drive.remote?.paint(); this.drive.remote?.print(); } }); }
 
   // ---------------------------------------------------------------- the panel
   buildPanel() {

@@ -138,7 +138,7 @@ MONSTER = ['...a......a...', '....a....a....', '...aaaaaaaa...', '..aabbaabbaa..
 HEART = ['..bbb...bbb..', '.baaab.baaab.', 'baccaabaaaaab', 'bacaaaaaaaaab', 'baaaaaaaaaaab', '.baaaaaaaaab.', '..baaaaaaab..', '...baaaaab...', '....baaab....', '.....bab.....', '......b......']
 def cells(s, size, seed, share=1., keep=None):
     """Things scattered over the cloth: for every spot the nearest one, seen from its middle, turned by chance."""
-    side = (s.arm | s.leg) * s.side * 40 + s.leg * 90; U, V = s.u / size + side, s.v / size; i, j = np.floor(U).astype('i8'), np.floor(V).astype('i8'); best = np.full(U.shape, 9.); X = np.zeros(U.shape); Y = np.zeros(U.shape); K = np.zeros(U.shape)
+    side = (s.arm | s.leg) * s.side * 40 + s.leg * 90; U, V = s.u / size + side, s.v / size; i, j = np.floor(U).astype('i8'), np.floor(V).astype('i8'); best = np.full(U.shape, 9.); X = np.full(U.shape, 9.); Y = np.full(U.shape, 9.); K = np.zeros(U.shape)
     for a in (-1, 0, 1):
         for b in (-1, 0, 1): I, J = i + a, j + b; cx, cy = I + .2 + .6 * hash3(I, J, 1, seed), J + .2 + .6 * hash3(I, J, 2, seed); dx, dy = U - cx, V - cy; d = np.hypot(dx, dy); ok = (d < best) & (hash3(I, J, 3, seed) < share); an = hash3(I, J, 4, seed) * 6.283; X = np.where(ok, dx * np.cos(an) + dy * np.sin(an), X); Y = np.where(ok, dy * np.cos(an) - dx * np.sin(an), Y); K = np.where(ok, hash3(I, J, 5, seed), K); best = np.where(ok, d, best)
     return X, Y, K, best

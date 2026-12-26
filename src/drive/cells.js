@@ -10,7 +10,7 @@ export class Cells {
   /** True while the shape is still the one that was sorted. */
   get good() { return this.ready && this.g.attributes.position === this.p && this.p.version === this.version; }
   *build() {
-    const { g } = this, P = this.P = this.p.array, ix = this.ix = g.index?.array ?? Uint32Array.from({ length: this.p.count }, (_, i) => i), n = this.n = Math.floor(ix.length / 3); if (!g.boundingBox) g.computeBoundingBox(); yield;
+    const { g } = this, P = this.P = this.p.array, ix = this.ix = g.index?.array ?? Uint32Array.from({ length: this.p.count }, (_, i) => i), n = this.n = Math.floor((g.userData.solid ?? ix.length) / 3); if (!g.boundingBox) g.computeBoundingBox(); yield;
     const { min, max } = g.boundingBox, lo = this.lo = [min.x, min.y, min.z].map((v) => v - 1e-4), size = [max.x, max.y, max.z].map((v, k) => v + 1e-4 - lo[k]), s = this.s = Math.max(Math.cbrt(size[0] * size[1] * size[2] / Math.min(90000, n)), Math.max(...size) / 220, 1e-4), N = this.N = size.map((v) => Math.max(1, Math.ceil(v / s))), of = (v, k) => Math.min(N[k] - 1, Math.max(0, Math.floor((v - lo[k]) / s)));
     const start = this.start = new Uint32Array(N[0] * N[1] * N[2] + 1), a = [0, 0, 0], b = [0, 0, 0], q = [0, 0, 0], half = s * .5001; let list = null;
     // once to count, once to fill in
@@ -46,7 +46,7 @@ export class Cells {
     if (!mesh.isInstancedMesh) return this.one(mesh, mesh.matrixWorld, ray, out); if (!this.g.boundingSphere) this.g.computeBoundingSphere(); for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, spot); spot.premultiply(mesh.matrixWorld); if (ray.ray.intersectsSphere(ball.copy(this.g.boundingSphere).applyMatrix4(spot))) this.one(mesh, spot, ray, out, i); }
   }
   one(mesh, matrix, ray, out, instanceId) {
-    inv.copy(matrix).invert(); O.copy(ray.ray.origin).applyMatrix4(inv); D.copy(ray.ray.origin).addScaledVector(ray.ray.direction, 1).applyMatrix4(inv).sub(O); const mat = mesh.material, all = Array.isArray(mat), h = this.meet([O.x, O.y, O.z], [D.x, D.y, D.z], ray.far, (i) => (all ? mat[i]?.side ?? 0 : mat.side)); if (!h || h.t < ray.near) return;
+    inv.copy(matrix).invert(); O.copy(ray.ray.origin).applyMatrix4(inv); D.copy(ray.ray.origin).addScaledVector(ray.ray.direction, 1).applyMatrix4(inv).sub(O); const mat = mesh.material, all = Array.isArray(mat), h = this.meet([O.x, O.y, O.z], [D.x, D.y, D.z], ray.far, (i) => (this.g.userData.solid !== undefined ? 0 : all ? mat[i]?.side ?? 0 : mat.side)); if (!h || h.t < ray.near) return;
     const [a, b, c] = [0, 1, 2].map((k) => this.ix[h.hit * 3 + k]), p = (i, v = new THREE.Vector3()) => v.fromBufferAttribute(this.p, i), A = p(a), normal = p(b).sub(A).cross(p(c).sub(A)).normalize(); out.push({ distance: h.t, point: ray.ray.at(h.t, new THREE.Vector3()), object: mesh, instanceId, faceIndex: h.hit, face: { a, b, c, normal, materialIndex: this.m ? this.m[h.hit] : 0 } });
   }
 }

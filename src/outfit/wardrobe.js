@@ -8,7 +8,7 @@ export const readOutfit = (person, id) => (typeof person === 'string' && typeof 
 export function lastOutfit(person) { try { return readOutfit(person, JSON.parse(localStorage.getItem(KEY) ?? '{}')[person]); } catch { return ''; } }
 export function rememberOutfit(person, id) { try { const all = JSON.parse(localStorage.getItem(KEY) ?? '{}'); all[person] = readOutfit(person, id); localStorage.setItem(KEY, JSON.stringify(all)); } catch { /* storage is off */ } }
 /** body: your own avatar, or the second body of the other player (drive/remote.js). */
-export const outfitterOf = (body) => body.outfit ??= new Outfit({ scene: body.vrm?.scene ?? body.scene, person: body.person, bones: body.raw, near: body.near, dirt: () => body.dirt });
+export const outfitterOf = (body) => body.outfit ??= new Outfit({ scene: body.vrm?.scene ?? body.scene, person: body.person, bones: body.raw, near: body.near, get fabric() { return body.fabric; }, get manager() { return body.vrm?.springBoneManager ?? body.manager; }, dirt: () => body.dirt });
 export const wornBy = (body) => body?.outfit?.id ?? '';
 /** Puts an outfit on. settle(thing) gets something ready to be drawn before it is seen. */
 export async function attire(body, id, settle = null) { if (!body?.person || !body.outfit && !id) return; await outfitterOf(body).wear(id, settle); if (body.vrm) body.hairs = undefined; }

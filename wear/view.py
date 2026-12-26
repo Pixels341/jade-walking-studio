@@ -9,7 +9,7 @@ def cloth_of(g, d):
         mats[g, d] = m
     return mats[g, d]
 for who in A[5:]:
-    p, o = who.split(':'); bodies[p] = b = bodies[p] if hasattr(bodies.get(p), 'C') else Body(p, True); s = O[p][o]; Q = outfit(b, {g: v for g, v in s['wear'].items()}, folder, bodies); objs = []; extra = more(b, Q, s, folder)
+    p, o = who.split(':'); bodies[p] = b = bodies[p] if hasattr(bodies.get(p), 'C') else Body(p, True); s = O[p][o]; b.neck = p == 'jade' and s.get('neck', True); Q = outfit(b, {g: v for g, v in s['wear'].items()}, folder, bodies); objs = []; extra = more(b, Q, s, folder)
     for g, q in Q.items(): me = bpy.data.meshes.new(g); me = mesh(g, q['P'], q['I']); uv = me.uv_layers.new(); uv.data.foreach_set('uv', q['uv'].astype('f4').ravel()); me.materials.append(cloth_of(g, s['cloth'][g])); objs.append(me)
     for e in extra: me = mesh(e['name'], e['P'], e['I'], e['C']); paint(me, e.get('rough', .8)); objs.append(me)
     k = keep(b, arms=-.9 if s.get('bare') else .90); I = b.I[k[b.I].all(1)]; me = mesh('skin', b.P, I, np.clip(b.C, 0, 1) ** 2.2); paint(me); objs.append(me)

@@ -9,6 +9,8 @@ import { Car } from './car.js';
 import { CarView, beams } from './carview.js';
 import { Hair } from './hair.js';
 import { hairOf, readHair } from '../hair/salon.js';
+import { readPrints } from '../outfit/print.js';
+import { breathe } from '../outfit/sway.js';
 import { readOutfit, wornBy } from '../outfit/wardrobe.js';
 import { sturdy } from '../sturdy.js';
 import { Link, REASONS, isCode } from './net.js';
@@ -303,7 +305,7 @@ export class Drive {
     const body = await this.theirBody(), source = await this.source(this.model); if (this.net !== link || !this.active) { link.end(); return; }
     // the lamp that stands in for the one of their car goes in the moment that car is there: one lamp less, and everything in sight would have to be got ready again
     this.remote = new Remote({ settle: (o) => this.stage.compiled(o), shown: () => this.spareBeam.removeFromParent(), worn: () => this.attired(true), scene: this.stage.scene, avatar: body, source, fetch: (id) => this.source(id), map: this.map, colour: guest ? null : '#8f0d12', start: guest ? START : START2, name: guest ? 'Player 1' : 'Player 2' }); this.remote.styled = this.theirHair ?? null; this.remote.clad = this.theirOutfit ?? ''; if (!this.play.mode) this.car.others = [this.remote.car]; if (this.track?.on) this.tellTrack(true);
-    if (this.theirs) this.remote.paint(this.theirs); this.remote.dress(this.garage.theirs, this.garage.other); this.coat = guest ? '#8f0d12' : null; this.paintOwn(); this.tellPaint(); this.garage.greet(); this.spawner?.met(); this.two = 'on'; this.play.place(); this.armed.met(); this.visit.greet(); this.stay.greet(); this.venues.greet(); this.cabin.sent = null; if (!guest) link.tellOther({ t: 'night', on: this.dark }); this.refresh(); const they = personById(this.theirWho ?? 'jade').name; this.toast(they === this.who ? `Connected. You are both ${they} now.` : `Connected. You are ${this.who}, ${this.other} is ${they}.`, 'ok', 4000); this.talk.met();
+    if (this.theirs) this.remote.paint(this.theirs); this.remote.dress(this.garage.theirs, this.garage.other); this.remote.print(this.theirPrints ?? [], this.garage.other); this.coat = guest ? '#8f0d12' : null; this.paintOwn(); this.tellPaint(); this.garage.greet(); this.spawner?.met(); this.two = 'on'; this.play.place(); this.armed.met(); this.visit.greet(); this.stay.greet(); this.venues.greet(); this.cabin.sent = null; if (!guest) link.tellOther({ t: 'night', on: this.dark }); this.refresh(); const they = personById(this.theirWho ?? 'jade').name; this.toast(they === this.who ? `Connected. You are both ${they} now.` : `Connected. You are ${this.who}, ${this.other} is ${they}.`, 'ok', 4000); this.talk.met();
   }
   dropRemote() { this.theirTrack = false; this.talk.gone(); if (!this.remote) return; this.spawner?.left(); if (this.guest) this.stepOff(); this.then = null; this.own?.door2(0); this.remote.dispose(); this.remote = null; this.play.met(); this.armed.met(); this.voices?.other?.stop(); if (this.voices) this.voices.other = null; if (this.car && !this.play.mode) this.car.others = []; this.world?.root.add(this.spareBeam); this.coat = null; this.garage.left(); if (this.own) this.paintOwn(); this.startAt = START; }
   leaveGame() { this.net?.end(); }
@@ -319,7 +321,7 @@ export class Drive {
     else if (m.t === 'track' && typeof m.on === 'boolean') { this.theirTrack = m.on; this.refresh(); } else if (this.armed.heardFrom(m) || this.play.heard(m)) return; else if (m.t === 'diner') this.visit.heard(m); else if (m.t === 'home') this.stay.heard(m); else if (m.t === 'venue') this.venues.heard(m); else if (this.garage.heard(m)) return;
     else if (['press', 'cabin', 'call', 'jump', 'door'].includes(m.t)) this.cabin.heard(m); else if (m.t === 'trip') this.trip.heard(m); else if (m.t === 'gates') this.gates.heard(m); else if (m.t === 'air') this.air.heard(m); else if (m.t === 'skate') this.skate.heard(m);
     else if (m.t === 'paint') { const c = readCoats(m.c); if (c) { this.theirs = c; this.remote?.paint(c); } }
-    else if (m.t === 'who' && personById(m.p)) { const hair = this.theirHair = readHair(m.h), outfit = this.theirOutfit = readOutfit(m.p, m.o); if (this.theirWho === m.p) { this.remote?.comb(hair); this.remote?.clothe(outfit); return; } this.theirWho = m.p; if (this.active) this.play.place(); const r = this.remote; if (r) loadPerson(m.p).then((a) => { if (this.remote === r && this.theirWho === m.p) r.be(a, this.theirHair, this.theirOutfit); }).catch((e) => console.error(e)); }
+    else if (m.t === 'who' && personById(m.p)) { const hair = this.theirHair = readHair(m.h), outfit = this.theirOutfit = readOutfit(m.p, m.o), prints = this.theirPrints = readPrints(m.s); for (const id of this.garage.other.missing(prints.map((p) => p.id))) this.net?.tellOther({ t: 'need', id }); if (this.theirWho === m.p) { this.remote?.comb(hair); this.remote?.clothe(outfit); this.remote?.print(prints, this.garage.other); return; } this.theirWho = m.p; if (this.active) this.play.place(); const r = this.remote; if (r) loadPerson(m.p).then((a) => { if (this.remote === r && this.theirWho === m.p) { r.print(this.theirPrints, this.garage.other); r.be(a, this.theirHair, this.theirOutfit); } }).catch((e) => console.error(e)); }
     else if (m.t === 'wash') { if (m.only !== 'car') this.remote?.dirt?.wash(); if (m.only !== 'me') this.remote?.view.mire?.wash(); } else if (m.t === 'spawn') this.spawner?.heard(m);
     else if (m.t === 'sit' && this.car) this.car.rollRate += m.on ? .10 : -.08;
     else if ((m.t === 'lift' || m.t === 'stop') && this.state === 'drive' && this.time > (this.told ?? -9) + 4) { this.told = this.time; this.toast(m.t === 'lift' ? `${this.other} wants to ride with you. Stop the car so they can get in.` : `${this.other} wants to get out. Stop the car.`, 'info', 6000); }
@@ -347,7 +349,7 @@ export class Drive {
   load() { return this.loads ??= this.build().catch((e) => { this.loads = null; throw e; }); }
   async build() {
     if (this.world) return;
-    const T = this.timing = {}; let t0 = performance.now(); const lap = (n) => { const t = performance.now(); T[n] = Math.round(t - t0); t0 = t; };
+    const T = this.timing = {}; let t0 = performance.now(); const lap = (n) => { const t = performance.now(); T[n] = Math.round(t - t0); t0 = t; this.progress?.(n); };
     const source = await this.source(this.model); lap('car'); this.map = new DriveMap(); lap('map'); await new Promise((r) => setTimeout(r));
     await Promise.all(['landtex', 'landnature', 'landnow', 'landtown', 'landhome', 'landhomein', 'landsalon', 'landarcade'].map(loadPack)); lap('landscape'); await hallPictures(this.stage.renderer, this.map.sites.find((s) => s.id === 'arcade')); const world = new World(this.stage.renderer, this.map, this.stage.photo.sky); world.hold = await this.stage.alone(world.sky); await calmly(world.steps()); this.world = world; this.fx = new TimeFx(this.world.root, this.map); this.car = new Car(this.map, START, source.spec); this.world.root.visible = false; this.stage.scene.add(this.world.root);   // switched off until somebody goes outside: its lamps would change everything in the room
     lap('world'); this.fit(source); this.startAt ??= START;   // whoever joins straight from the room has a place of their own already
@@ -401,9 +403,9 @@ export class Drive {
   /** True on the seat behind an empty driver's seat. */
   get alone() { return this.passenger || !this.remote?.flags.riding || !!this.remote.flags.aboard; }
   /** From the room to the car park. You stand beside the car then. first: something to do in the dark before you see it. */
-  async start(first) {
-    const avatar = this.stage.avatar; if (!avatar) { this.toast('Load a person first, then drive.', 'warn'); return; } full.enter();
-    this.sound.start(); this.loading = true; this.refresh(); const note = this.toast('Going outside…', 'info', 240000); let held = false;
+  async start(first, opening = null) {
+    const avatar = this.stage.avatar; if (!avatar) { this.toast('Load a person first, then drive.', 'warn'); return; } if (!opening) full.enter();
+    this.sound.start(); this.loading = true; this.refresh(); const note = opening ?? this.toast('Going outside…', 'info', 240000); let held = false;
     try {
       await this.load(); this.air.traffic.make(); await Promise.all([this.garage.prepare().catch(() => {}), this.armed.outside().catch((e) => console.error(e))]); if (this.own.spec.id !== this.model) this.fit(await this.source(this.model)); this.guest = this.waiting = false; this.seat = new Seat(avatar, this.own.spec); if (!this.seat.ready) throw Error('this model has no full skeleton');
       this.sit(false); this.fade.classList.add('on'); await new Promise((r) => setTimeout(r, 260)); this.dirtOn(avatar);
@@ -440,7 +442,7 @@ export class Drive {
   swapped(avatar) {
     this.dirt = avatar.dirt ?? null; if (this.active) this.dirtOn(avatar); this.walk.load = this.dirt?.load ?? 0;    this.world?.person(avatar); if (this.active) this.play.place(); this.armed.person(avatar); this.old = null; this.snap = true; headless(avatar, false); this.inside = false; if (this.active) { this.seat = new Seat(avatar, this.spec); this.stayOut(); this.sit(false); this.shotName = 'foot'; } this.resetHair(); this.tellWho(); this.refresh();
   }
-  tellWho() { const a = this.stage.avatar; this.net?.tellOther({ t: 'who', p: a?.person ?? 'jade', h: hairOf(a), o: wornBy(a) }); }
+  tellWho() { const a = this.stage.avatar; this.net?.tellOther({ t: 'who', p: a?.person ?? 'jade', h: hairOf(a), o: wornBy(a), s: a?.fabric?.prints?.list ?? [] }); }
   /** Somebody has other clothes on: they get the light of the room they are in once more. */
   attired(theirs = false) { const v = this.visit; if (theirs) { v.wore2 = null; if (this.remote) this.remote.inShop = false; } else v.wore = null; }
   /** The other player's body: loaded when it is a different person, otherwise a second one of yours. */
@@ -497,7 +499,7 @@ export class Drive {
   }
   /** One frame. Fills in Jade's pose and returns what she is doing. */
   tick(dt, body, status, live) {
-    this.time += dt; const walk = this.walk, car = this.car, down = (n) => Number([...walk.held].some((k) => ({ KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' })[k] === n));
+    this.time += dt; breathe(this.time, !this.visit.inside && !this.air.deck); const walk = this.walk, car = this.car, down = (n) => Number([...walk.held].some((k) => ({ KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right' })[k] === n));
     let input = { drive: 0, steer: 0, hand: 1 }; const stop = () => ({ drive: Math.abs(car.forward) > .3 ? -Math.sign(car.forward) : 0, steer: 0, hand: 1 });
     // the car waits while the other player gets in or out
     const held = !!this.remote?.flags.busy && performance.now() - this.remote.heard < 2500; if (held !== !!this.held) { this.held = held; if (held && this.state === 'drive') this.toast(`${this.other} is getting ${this.beside_ ? 'out' : 'in'}.`, 'info', 3500); } if (!held) this.beside_ = !!this.remote?.flags.aboard;
@@ -583,6 +585,7 @@ export class Drive {
     const { spray } = this.world, flying = spray.n > 0, low = (n, p) => n.getWorldPosition(HIP).y - this.map.height(HIP.x, HIP.z) < .46, dirt = (g, p, node, dt) => { const w = g.last ??= p.clone(), moved = Math.min(4, Math.hypot(p.x - w.x, p.z - w.z) / Math.max(dt, .001)); w.copy(p); g.touch(this.map, dt, { down: node ? low(node) : false, moved, flying }); };
     if (!this.caught) { this.caught = true; spray.catch((x, y, z, s) => ((this.state === 'foot' || this.state === 'walkTo' || !this.hostView.closed) && !this.visit.inside && this.dirt?.caught(x, y, z, s)) || (this.remote?.group.visible && this.remote.dirt?.caught(x, y, z, s))); }
     if (this.dirt) { if (['foot', 'walkTo'].includes(this.state) && !this.visit.inside && !this.play.busy) dirt(this.dirt, this.walk.root.position, this.stage.avatar.vrm.humanoid.getRawBoneNode('hips'), dt); else { if (flying && !this.hostView.closed) this.dirt.pose(); this.dirt.dry(dt); } const is = this.dirt.isDirty || !!this.own.mire?.isDirty; if (is !== this.wasDirty) { this.wasDirty = is; this.refresh(); } }
+    this.stage.avatar?.outfit?.carry(!this.inCar && !(this.visit.seat >= 0)); this.remote?.body.outfit?.carry(!this.remote.flags.riding);
     if (this.remote) { const r = this.remote; if (r.dirt && r.dirtOf === r.body) { if (r.group.visible && r.body.scene.visible && !r.flags.riding) dirt(r.dirt, r.root.position, r.limb('hips')?.raw, dt); else r.dirt.dry(dt); } }
     { const { splash } = this.world, own = this.stage.avatar, r = this.remote; splash.say ??= prints.say; if (own && ['foot', 'walkTo'].includes(this.state) && !this.visit.inside) { const f = (n) => own.vrm.humanoid.getNormalizedBoneNode(n); splash.person('me', f, 1, dt); if (this.dirt?.wetShare > .12) splash.drip(f, this.dirt.wetShare, dt); } if (r?.group.visible && r.body.scene.visible && !r.flags.riding) { const f = (n) => r.limb(n)?.node; splash.person('other', f, 1, dt); if (r.dirt?.wetShare > .12) splash.drip(f, r.dirt.wetShare, dt); } }
     prints.car('mine', this.car, this.own, dt); if (this.remote?.group.visible) prints.car('theirs', this.remote.car, this.remote.view, dt, true);

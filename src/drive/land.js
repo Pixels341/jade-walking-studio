@@ -1,7 +1,6 @@
 // The models of the outdoors (made in Blender, land/*.py): reads them, gives them their surfaces, and shows each one near, middle or far.
 import * as THREE from 'three';
 import { glows } from './glow.js';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 /** Shared by everything that moves in the wind or fades with the distance. */
@@ -33,11 +32,43 @@ function geometry(l, p) {
   if (p.geometry) return p.geometry; const q = new Uint16Array(l.cut(p.p).buffer), n = p.n, a = new Float32Array(n * 3), u = new Float32Array(l.cut(p.u).buffer); for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) a[i * 3 + k] = l.lo[k] + q[i * 4 + k] / 65535 * (l.hi[k] - l.lo[k]);
   const g = new THREE.BufferGeometry(), index = new Uint32Array(l.cut(p.f).buffer); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(l.cut(p.nr).buffer), 4, true)); g.setAttribute('tone', new THREE.BufferAttribute(new Uint8Array(l.cut(p.c).buffer), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(u, 2)); if (p.x) { const e = new Uint16Array(n); for (let i = 0; i < n; i++) e[i] = q[i * 4 + 3]; g.setAttribute('warm', new THREE.BufferAttribute(e, 1, true)); } if (p.l) g.setAttribute('neon', new THREE.BufferAttribute(new Uint16Array(l.cut(p.l).buffer), 4, true)); g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(index) : index, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); return p.geometry = g;
 }
-/** Further away nobody sees what a surface is made of: all parts of a model that need no picture, glass, light or colour of their own become one. */
-const NOPICTURE = new Set(['wood', 'shingle', 'paint', 'concrete', 'plaster', 'brick', 'brickred', 'rust', 'metal', 'paving', 'bark', 'bark_pine', 'bark_birch', 'thatch', 'gravel', 'soil', 'asphalt', 'dark', 'cloth', 'rubber']), bare = (m) => m.replace(/[+*!]$/, '');
-function parts(l, k, more = null) {
-  if (!k) return l.parts; const key = more ? 'fewest' : 'fewer'; if (l[key]) return l[key]; const some = l.parts.filter((p) => NOPICTURE.has(bare(p.mat)) || more?.includes(p.mat)); if (some.length < 2) return l[key] = l.parts;
-  const g = mergeGeometries(some.map((p) => { const q = geometry(l, p); if (bare(p.mat) !== 'dark') return q; const c = q.clone(), t = c.attributes.tone; for (let i = 0; i < t.count; i++) t.setXYZW(i, t.getX(i) * .09, t.getY(i) * .083, t.getZ(i) * .078, t.getW(i) * .5); return c; })); g.computeBoundingSphere(); g.computeBoundingBox(); return l[key] = [...l.parts.filter((p) => !some.includes(p)), { mat: (some.some((p) => bare(p.mat) === 'cloth') ? 'plaincloth' : 'plain') + (some[0].x ? '+' : some[0].l ? (some[0].mat.endsWith('!') ? '!' : '*') : ''), geometry: g }];
+const bare = (m) => m.replace(/[+*!]$/, ''), ending = (m) => /[+*!]$/.exec(m)?.[0] ?? '';
+/** Every surface that needs no glass, light, leaf or print of its own. They all are one single material: a house is drawn in one go and not in twelve, and the program does not have to change in between. At every corner stands which of them it is. */
+const KINDS = ['wood', 'shingle', 'paint', 'concrete', 'plaster', 'brick', 'brickred', 'rust', 'metal', 'panel', 'paving', 'bark', 'bark_pine', 'bark_birch', 'rock', 'thatch', 'gravel', 'soil', 'asphalt', 'arccarpet', 'arclane', 'arcvinyl', 'arcsteel', 'arctile', 'plain', 'plaincloth', 'dark', 'cloth', 'gloss', 'chrome', 'coat', 'rubber', 'solar', 'room', 'glow', ...[20, 35, 50, 65, 80, 95].flatMap((r) => [0, 40, 90].map((m) => `r${r}m${m}`)), 'leaf', 'petal'], KIND = new Map(KINDS.map((k, i) => [k, i]));
+/** Whether this surface can be a part of the one for all, and which it is. */
+export const kindOf = (mat) => KIND.get(bare(mat)) ?? -1;
+/** The name of the surface at a place that a ray has met, if the thing is made of the one for all. */
+export const madeOf = (hit) => { const m = hit.object.geometry?.attributes.made; return m && hit.face ? KINDS[m.getX(hit.face.a)] : null; };
+/** Lists of corners by surface, as a mason lays them, with everything that can be one put together: { p, n, u, c, made }. */
+export function together(lists) {
+  const out = {}, all = { p: [], n: [], u: [], c: [], made: [] }, put = (L, from, to, step, turn) => { const list = turn ? [0, 2, 1] : null; for (let i = 0; i < L.p.length / 3; i++) { const j = list ? i - i % 3 + list[i % 3] : i; for (let k = 0; k < step; k++) to.push((turn && from === L.n ? -1 : 1) * from[j * step + k]); } };
+  for (const [mat, L] of Object.entries(lists)) { const kind = kindOf(mat); if (!L.p.length) continue; if (kind < 0) { out[mat] = L; continue; } layer(kind); for (let side = 0; side < (thin(kind) ? 2 : 1); side++) { put(L, L.p, all.p, 3, side); put(L, L.n, all.n, 3, side); put(L, L.u, all.u, 2, side); put(L, L.c, all.c, 4, side); for (let i = 0; i < L.p.length / 3; i++) all.made.push(kind); } }
+  if (all.p.length) out.all = all; return out;
+}
+const thin = (k) => k === KIND.get('cloth') || k === KIND.get('plaincloth');
+const LEAFY = new Set([KIND.get('leaf'), KIND.get('petal')]);
+/** Parts of a model as one shape: first what is solid, then leaves, so that a line can stop looking before them. Cloth can be seen from both sides, so it gets a back. thinned: the leaves are those of a tree at the far end of a field. */
+function unite(l, list, thinned) {
+  const raw = list.map((p) => { const kind = kindOf(p.mat), leafy = LEAFY.has(kind); if (leafy && thinned) { const g = sparse(l, p), a = g.attributes; return { kind, leafy, n: a.position.count, at: a.position.array, nr: a.normal.array, c: a.tone.array, u: a.uv.array, f: g.index.array, w: a.neon?.array, q: null, x: a.warm?.array }; } const q = new Uint16Array(l.cut(p.p).buffer); return { kind, leafy, n: p.n, q, nr: new Int8Array(l.cut(p.nr).buffer), c: new Uint8Array(l.cut(p.c).buffer), u: new Float32Array(l.cut(p.u).buffer), f: new Uint32Array(l.cut(p.f).buffer), w: p.l ? new Uint16Array(l.cut(p.l).buffer) : null, x: p.x ? q : null }; }).sort((a, b) => a.leafy - b.leafy);
+  let n = 0, m = 0; for (const p of raw) { const two = thin(p.kind) ? 2 : 1; n += p.n * two; m += p.f.length * two; } const pos = new Float32Array(n * 3), nor = new Int8Array(n * 4), tone = new Uint8Array(n * 4), uv = new Float32Array(n * 2), made = new Uint8Array(n), warm = raw.some((p) => p.x) ? new Uint16Array(n) : null, neon = raw.some((p) => p.w) ? new Uint16Array(n * 4) : null, index = n < 65536 ? new Uint16Array(m) : new Uint32Array(m); let at = 0, to = 0, solid = 0;
+  for (const p of raw) {
+    const { kind, q } = p; layer(kind);
+    for (let side = 0; side < (thin(kind) ? 2 : 1); side++) {
+      if (q) for (let i = 0; i < p.n; i++) for (let k = 0; k < 3; k++) pos[(at + i) * 3 + k] = l.lo[k] + q[i * 4 + k] / 65535 * (l.hi[k] - l.lo[k]); else pos.set(p.at.subarray(0, p.n * 3), at * 3);
+      for (let i = 0; i < p.n; i++) for (let k = 0; k < 3; k++) nor[(at + i) * 4 + k] = side ? -p.nr[i * 4 + k] : p.nr[i * 4 + k];
+      tone.set(p.c.subarray(0, p.n * 4), at * 4); uv.set(p.u.subarray(0, p.n * 2), at * 2); made.fill(kind, at, at + p.n); if (p.x) for (let i = 0; i < p.n; i++) warm[at + i] = q ? q[i * 4 + 3] : p.x[i]; if (p.w) neon.set(p.w.subarray(0, p.n * 4), at * 4);
+      for (let i = 0; i < p.f.length; i += 3) { index[to++] = at + p.f[i]; index[to++] = at + p.f[i + (side ? 2 : 1)]; index[to++] = at + p.f[i + (side ? 1 : 2)]; } at += p.n;
+    } if (!p.leafy) solid = to;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 4, true)); g.setAttribute('tone', new THREE.BufferAttribute(tone, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('made', new THREE.BufferAttribute(made, 1)); if (warm) g.setAttribute('warm', new THREE.BufferAttribute(warm, 1, true)); if (neon) g.setAttribute('neon', new THREE.BufferAttribute(neon, 4, true)); g.setIndex(new THREE.BufferAttribute(index, 1)); g.computeBoundingSphere(); g.computeBoundingBox(); g.userData.solid = solid; return g;
+}
+/** A line only meets what is solid, and only from the front. */
+export function solidRay(ray, out) { const { geometry: g, material: m } = this, { start, count } = g.drawRange, side = m.side; if (!g.userData.solid) return; g.setDrawRange(0, g.userData.solid); m.side = THREE.FrontSide; try { (this.isInstancedMesh ? THREE.InstancedMesh : THREE.Mesh).prototype.raycast.call(this, ray, out); } finally { g.setDrawRange(start, count); m.side = side; } }
+/** The parts of a model, all that can be one united. apart: what has to stay by itself, because each thing has a colour of its own there; thinned: the far version of a tree, without its trunk if that is thin; tint: leaves have a colour of their own for each thing. */
+function parts(l, apart = null, thinned = null) {
+  const key = 'one' + (apart ?? '') + (thinned ?? ''); if (l[key]) return l[key]; const out = [], some = new Map(), late = []; for (const p of l.parts) { const kind = kindOf(p.mat); if (kind < 0 || apart?.includes(p.mat)) { out.push(p); continue; } if (thinned === 'bare' && /^bark/.test(p.mat)) continue; if (p.mat === 'glow') { late.push(p); continue; } const k = ending(p.mat) + (p.x ? 'x' : '') + (p.l ? 'l' : ''); if (!some.has(k)) some.set(k, []); some.get(k).push(p); }
+  if (late.length) { if (!some.size) some.set('', []); [...some.values()][0].push(...late); }
+  for (const list of some.values()) out.push({ mat: (list.some((p) => LEAFY.has(kindOf(p.mat))) ? 'green' : 'all') + ending(list[0].mat), n: 0, geometry: unite(l, list, !!thinned) }); return l[key] = out;
 }
 /** A tree at the far end of a field: every third twig, but larger. */
 function sparse(l, p) {
@@ -70,6 +101,18 @@ function stack(names) {
   })); return t;
 }
 export const settled = () => Promise.all(waiting);
+/** The pictures of the one surface for all, one behind the other. Each is fetched when the first model needs it, and handed to the graphics card one at a time. */
+const LAYERS = ['wood', 'paint', 'concrete', 'plaster', 'brick', 'brickred', 'rust', 'metal', 'panel', 'paving', 'bark', 'bark_pine', 'bark_birch', 'rock', 'thatch', 'gravel', 'soil', 'asphalt', 'arccarpet', 'arclane', 'arcvinyl', 'arcsteel', 'arctile'], layerOf = (kind) => LAYERS.indexOf(KINDS[kind] === 'shingle' ? 'wood' : KINDS[kind]), asked = new Set(), arrived = [], ready = new Set(), ALL = {};
+function pile(flat) { const t = new THREE.DataArrayTexture(null, 1024, 1024, LAYERS.length); t.format = THREE.RGBAFormat; t.type = THREE.UnsignedByteType; if (!flat) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.source.dataReady = false; t.needsUpdate = true; return t; }
+ALL.pC = { value: pile(false) }; ALL.pN = { value: pile(true) }; ALL.uRoom = { value: 0 }; ALL.uShine = { value: .82 };
+function layer(kind) {
+  const i = layerOf(kind); if (i < 0 || asked.has(i)) return; asked.add(i); for (const [end, to] of [['', ALL.pC], ['_n', ALL.pN]]) { const name = LAYERS[i] + end, have = pics[name], b = bytes[name]; if (!have && !b) { console.error('no picture', name); continue; }
+    waiting.push((have ? Promise.all([...waiting]).then(() => have.image) : decode(b)).then((im) => { arrived.push({ im, to: to.value, i, own: !have }); }).catch((e) => console.error('picture', name, e))); }
+}
+/** Hands over at most n pictures. Gives how many are still waiting. */
+export function handOver(renderer, n = 1) {
+  while (n-- > 0 && arrived.length) { const { im, to, i, own } = arrived.shift(), t = new THREE.Texture(im), more = arrived.some((a) => a.to === to); if (!ready.has(to)) { ready.add(to); renderer.initTexture(to); } to.generateMipmaps = !more; if (im.width !== 1024) console.error('size of picture', LAYERS[i], im.width); renderer.copyTextureToTexture(t, to, null, new THREE.Vector3(0, 0, i)); to.generateMipmaps = true; t.dispose(); if (own) im.close?.(); } return arrived.length;
+}
 
 // ---------------------------------------------------------------- surfaces
 /** Where the ground is cut open for the mud: a picture with one part for each hole, and the place of each. */
@@ -137,11 +180,52 @@ function dress(m, { sway = 0, leaf = false, blade = false, fade = 0, ground = fa
 const LOOK = { wood: [.86, 0, .8], paint: [.58, 0, .6], concrete: [.92, 0, .8], plaster: [.95, 0, .7], brick: [.92, 0, 1], brickred: [.90, 0, 1], metal: [.40, .62, .5], rust: [.85, .15, .9], panel: [.42, .25, .8], paving: [.92, 0, .9], bark: [.95, 0, 1.1], bark_pine: [.95, 0, 1.1], bark_birch: [.85, 0, .7], rock: [.94, 0, 1.1], thatch: [1, 0, 1], gravel: [1, 0, 1], soil: [1, 0, 1], asphalt: [.9, 0, 1], arccarpet: [.95, 0, .6], arclane: [.22, 0, .07], arcvinyl: [.40, 0, .55], arcsteel: [.34, .85, .35], arctile: [.16, 0, .5] };
 /** The colour at a corner is the colour you see: how light the picture itself is gets taken out again. */
 const LIFT = { wood: [1.75, 1.92, 2.25], paint: [1.27, 1.29, 1.36], concrete: [2.05, 2.14, 2.4], plaster: [1.39, 1.45, 1.64], brick: [2.3, 3.6, 4.6], brickred: [4.14, 10.49, 13.04], metal: [1.45, 1.42, 1.4], panel: [1.3, 1.26, 1.2], paving: [2.5, 2.7, 3.1], thatch: [3.1, 3.9, 7.5], rock: [2.6, 2.75, 3.2], rust: [1.7, 2.1, 2.6] };
+/** Roughness, metal, how strong the relief is and which picture, for each kind; and its colour, and how: 0 as painted, 1 over a picture, 2 a lit room. */
+const BARE = { plain: [.84, 0], plaincloth: [.84, 0], dark: [1, 0], cloth: [.95, 0], gloss: [.22, .1], chrome: [.10, 1], coat: [.24, .40], rubber: [.85, 0], solar: [.08, .4], room: [.95, 0], glow: [1, 0], leaf: [.62, 0], petal: [.62, 0] }; for (const k of KINDS) { const q = /^r(\d+)m(\d+)$/.exec(k); if (q) BARE[k] = [q[1] / 100, q[2] / 100]; }
+const tables = () => { const v = (a) => `vec4( ${a.map((x) => (+x).toFixed(4)).join(', ')} )`, D = new THREE.Color('#171513'), W = new THREE.Color('#6d665c'), look = KINDS.map((k) => { const n = k === 'shingle' ? 'wood' : k, [r, m, q] = BARE[k] ? [...BARE[k], 0] : LOOK[n]; return v([r, m, q, layerOf(KIND.get(k))]); }), lift = KINDS.map((k) => { const n = k === 'shingle' ? 'wood' : k; return v(k === 'dark' ? [D.r, D.g, D.b, 0] : k === 'room' ? [W.r, W.g, W.b, 2] : k === 'glow' ? [1, 1, 1, 3] : k === 'leaf' ? [1, 1, 1, 4] : k === 'petal' ? [1, 1, 1, 5] : LIFT[n] ? [...LIFT[n], 1] : [1, 1, 1, 0]); }); return `const vec4 LOOKS[ ${KINDS.length} ] = vec4[ ${KINDS.length} ]( ${look.join(', ')} );\nconst vec4 LIFTS[ ${KINDS.length} ] = vec4[ ${KINDS.length} ]( ${lift.join(', ')} );`; };
+let flatNormal = null;
+/** The one surface for all. green: with leaves on it. */
+function forAll(o, green = false) {
+  flatNormal ??= Object.assign(new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1), { needsUpdate: true }); const m = dress(green ? new THREE.MeshStandardMaterial({ map: picture('leaves'), alphaMap: picture('leaves_a'), normalMap: picture('leaves_n'), alphaTest: .38, alphaToCoverage: true, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ normalMap: flatNormal }), o), was = m.onBeforeCompile, key = m.customProgramCacheKey(), G = new THREE.Color('#ffcf8f'); m.customProgramCacheKey = () => key + (green ? 'green' : 'all'); if (green) m.normalScale.setScalar(.7);
+  m.onBeforeCompile = function (s, r) {
+    was.call(this, s, r); Object.assign(s.uniforms, ALL); const swap = (k, a, b) => { if (!s[k].includes(a)) console.error('three.js changed: the one surface', a); s[k] = s[k].replace(a, () => b); };
+    if (green) {   // leaves move, are lit from both sides and let the sun through; everything else on the same thing does not
+      swap('vertexShader', '#include <morphtarget_vertex>', '#ifdef USE_INSTANCING_COLOR\nif ( vLift.w < 3.5 ) vColor = vec4( 1. );\n#endif\n#ifdef USE_INSTANCING\nif ( vLift.w > 3.5 ) { float lp = dot( instanceMatrix[ 3 ].xz, vec2( .37, .23 ) ); transformed += ( .012 + .010 * sin( uTime * .5 + lp ) ) * uWind * vec3( sin( uTime * 3.1 + position.x * 4. + position.y * 3. ), .7 * sin( uTime * 3.9 + position.z * 5. ), cos( uTime * 3.4 + position.y * 4. + position.z * 2. ) ) * smoothstep( .0, .35, position.y ); }\n#endif\n#include <morphtarget_vertex>');
+      swap('fragmentShader', '#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>\nbool isLeaf = vLift.w > 3.5; if ( ! isLeaf && ! gl_FrontFacing ) discard;'); s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', THREE.ShaderChunk.normal_fragment_begin.replace(/float faceDirection = [^;]+;/, 'float faceDirection = 1.0;'));
+      s.fragmentShader = s.fragmentShader.replace(/diffuseColor\.a \*= texture2D\( alphaMap, vAlphaMapUv \)\.g \* ([^;]+);/, 'diffuseColor.a *= isLeaf ? texture2D( alphaMap, vAlphaMapUv ).g * $1 : 1.;');
+      swap('fragmentShader', 'mix( .72, 1., vTone.a )', 'mix( isLeaf ? .30 : .72, 1., vTone.a )');
+      swap('fragmentShader', '#include <lights_fragment_end>', `#include <lights_fragment_end>
+      if ( isLeaf ) {
+      #if NUM_DIR_LIGHTS > 0
+      { float through = pow( saturate( dot( geometryViewDir, - directionalLights[ 0 ].direction ) ), 4. ) * .55 + .22 * saturate( - dot( normal, directionalLights[ 0 ].direction ) + .25 ); reflectedLight.directDiffuse += material.diffuseColor * vec3( 1.05, 1.15, .40 ) * directionalLights[ 0 ].color * RECIPROCAL_PI * through * vTone.a * .8; }
+      #endif
+      reflectedLight.directSpecular *= .30; reflectedLight.indirectSpecular *= .30; }`);
+      swap('fragmentShader', 'vec4 diffuseColor = vec4( diffuse, opacity );', 'vec4 diffuseColor = vec4( vLift.w == 4. ? diffuse : vec3( 1. ), opacity );');
+    }
+    swap('vertexShader', '#include <common>', '#include <common>\nattribute float made; flat varying vec4 vLook, vLift;\n' + tables()); swap('vertexShader', 'vec3 transformed = position;', 'vec3 transformed = position; { int k = int( made + .5 ); vLook = LOOKS[ k ]; vLift = LIFTS[ k ]; }');
+    swap('fragmentShader', '#include <common>', '#include <common>\nflat varying vec4 vLook, vLift; uniform mediump sampler2DArray pC, pN; uniform float uRoom, uShine;');
+    swap('fragmentShader', '#include <map_fragment>', 'vec4 pic = texture( pC, vec3( vNormalMapUv, max( vLook.w, 0. ) ) ); if ( vLook.w > -.5 ) diffuseColor.rgb *= pic.rgb;' + (green ? ' vec4 twig = texture2D( map, vMapUv ); if ( isLeaf ) diffuseColor.rgb *= twig.rgb;' : ''));
+    swap('fragmentShader', 'diffuseColor.rgb *= vTone.rgb;', 'diffuseColor.rgb *= ( vLift.w == 1. ? mix( vec3( dot( vTone.rgb, vec3( .3, .55, .15 ) ) ), vTone.rgb, .86 ) : vTone.rgb ) * vLift.rgb;' + (green ? ' if ( vLift.w == 5. ) diffuseColor.rgb = vTone.rgb * clamp( .30 + 2.6 * dot( twig.rgb, vec3( .3, .55, .15 ) ), 0., 1.25 );' : ''));
+    swap('fragmentShader', '#include <roughnessmap_fragment>', 'float roughnessFactor = vLook.x;'); swap('fragmentShader', '#include <metalnessmap_fragment>', 'float metalnessFactor = vLook.y;');
+    swap('fragmentShader', '#include <normal_fragment_maps>', '{ vec3 b = texture( pN, vec3( vNormalMapUv, max( vLook.w, 0. ) ) ).xyz * 2. - 1.; b.xy *= vLook.z; if ( vLook.w > -.5 ) normal = normalize( tbn * b );' + (green ? ' if ( isLeaf ) { vec3 t = texture2D( normalMap, vNormalMapUv ).xyz * 2. - 1.; t.xy *= normalScale; normal = normalize( tbn * t ); }' : '') + ' }');
+    swap('fragmentShader', '#include <tonemapping_fragment>', 'if ( vLift.w == 3. ) gl_FragColor.rgb = vTone.rgb * uShine; else {\n#include <tonemapping_fragment>\n}');
+    swap('fragmentShader', '#include <emissivemap_fragment>', `#include <emissivemap_fragment>\nif ( vLift.w == 2. ) totalEmissiveRadiance += vec3( ${[G.r, G.g, G.b].map((x) => x.toFixed(4)).join()} ) * uRoom;`);
+  }; return m;
+}
+/** Everything directly in this group that has nothing but a colour becomes one mesh, made of the one surface for all. What moves by itself stays. */
+export function asOne(root) {
+  const list = root.children.filter((o) => o.isMesh && !o.userData.moves && !o.children.length && o.material.isMeshStandardMaterial && !o.material.map && !o.material.normalMap && !o.material.transparent); if (list.length < 2) return null; const P = [], N = [], U = [], T = [], K = [], p = V(), nm = new THREE.Matrix3(), used = new Set();
+  for (const o of list) { o.updateMatrix(); nm.getNormalMatrix(o.matrix); const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, a = g.attributes, m = o.material, near = (v, l) => l.reduce((x, y) => (Math.abs(y - v) < Math.abs(x - v) ? y : x)), kind = KIND.get(`r${near(m.roughness * 100, [20, 35, 50, 65, 80, 95])}m${near(m.metalness * 100, [0, 40, 90])}`), c = [m.color.r, m.color.g, m.color.b].map(Math.sqrt); for (let i = 0; i < a.position.count; i++) { p.fromBufferAttribute(a.position, i).applyMatrix4(o.matrix); P.push(p.x, p.y, p.z); p.fromBufferAttribute(a.normal, i).applyMatrix3(nm).normalize(); N.push(p.x, p.y, p.z); U.push(0, 0); T.push(...c, 1); K.push(kind); } used.add(o.geometry); o.removeFromParent(); }
+  for (const g of used) g.dispose(); const g = new THREE.BufferGeometry(); for (const [k, v, n] of [['position', P, 3], ['normal', N, 3], ['uv', U, 2], ['tone', T, 4]]) g.setAttribute(k, new THREE.Float32BufferAttribute(v, n)); g.setAttribute('made', new THREE.BufferAttribute(new Uint8Array(K), 1)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, surface('all', ONE)); m.name = root.name; m.castShadow = list.some((o) => o.castShadow); m.receiveShadow = true; root.add(m); return m;
+}
+/** For things that stand alone: a surface that is shared by single things and by crowds would have to be set up anew at every change between them. */
+export const ONE = { one: true };
 /** The surface with this name. Trees sway a little: sway. */
 export function surface(name, o = {}) {
   if (name.endsWith('+')) { name = name.slice(0, -1); o = { ...o, home: true }; } else if (/[*!]$/.test(name)) { o = { ...o, neon: true, ...(name.endsWith('!') ? { hall: true } : {}) }; name = name.slice(0, -1); }
   const key = name + JSON.stringify(o); if (made.has(key)) return made.get(key); let m; const S = (p) => new THREE.MeshStandardMaterial(p);
-  if (name === 'leaf' || name === 'petal') { m = S({ map: picture('leaves'), alphaMap: picture('leaves_a'), normalMap: picture('leaves_n'), alphaTest: .38, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .62, envMapIntensity: .8 }); m.normalScale.setScalar(.7); dress(m, { leaf: true, petal: name === 'petal', ...o }); }
+  if (name === 'all' || name === 'green') m = forAll(o, name === 'green');
+  else if (name === 'leaf' || name === 'petal') { m = S({ map: picture('leaves'), alphaMap: picture('leaves_a'), normalMap: picture('leaves_n'), alphaTest: .38, alphaToCoverage: true, side: THREE.DoubleSide, roughness: .62, envMapIntensity: .8 }); m.normalScale.setScalar(.7); dress(m, { leaf: true, petal: name === 'petal', ...o }); }
   else if (name === 'blade') m = dress(S({ side: THREE.DoubleSide, roughness: .72, envMapIntensity: .7 }), { blade: true, ...o });
   else if (name === 'glass') { m = S({ color: '#0a0f12', roughness: .04, metalness: 0, transparent: true, opacity: .26, depthWrite: false, envMapIntensity: 1.7 });
     m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'float ga = clamp( diffuseColor.a + dot( totalSpecular, vec3( .33 ) ) * .85, 0., .96 ); outgoingLight /= ga; diffuseColor.a = ga;\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'landglass'; }
@@ -162,13 +246,13 @@ export function surface(name, o = {}) {
   else if (name === 'sign') m = dress(S({ map: signs(), roughness: .6 }), o);
   else if (name === 'signlit' || name === 'glow' || name === 'printlit') { m = new THREE.MeshBasicMaterial({ map: name === 'glow' ? null : name === 'printlit' ? picture('arcprint') : signs(), toneMapped: false }); m.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 tone; varying vec4 vTone;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvTone = tone * tone;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vTone;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= vTone.rgb;'); }; m.customProgramCacheKey = () => 'landglow'; }
   else { const n = name === 'shingle' ? 'wood' : name, [r, k, q] = LOOK[n] ?? [.8, 0, 1]; m = S({ map: picture(n), normalMap: picture(n + '_n'), roughness: r, metalness: k }); m.normalScale.setScalar(q); dress(m, o, LIFT[n]); }
-  m.name = o.home ? name + '+' : o.hall ? name + '!' : o.neon ? name + '*' : name; if (m.name === 'leaf') m.color.setRGB(...leafy); if (name === 'blade') m.color.setRGB(...bladey); made.set(key, m); return m;
+  m.name = o.home ? name + '+' : o.hall ? name + '!' : o.neon ? name + '*' : name; if (m.name === 'leaf' || m.name === 'green') m.color.setRGB(...leafy); if (name === 'blade') m.color.setRGB(...bladey); made.set(key, m); return m;
 }
 /** Green in one year, golden or blue in another. */
-export function tintLeaves(leaf, blade) { leafy = leaf; bladey = blade; for (const m of made.values()) if (m.name === 'leaf') m.color.setRGB(...leaf); else if (m.name === 'blade') m.color.setRGB(...blade); }
+export function tintLeaves(leaf, blade) { leafy = leaf; bladey = blade; for (const m of made.values()) if (m.name === 'leaf' || m.name === 'green') m.color.setRGB(...leaf); else if (m.name === 'blade') m.color.setRGB(...blade); }
 let leafy = [1, 1, 1], bladey = [1, 1, 1];
 /** Night for everything that shines by itself. n: 0 by day, 1 by night. */
-export function lights(n) { HOME.uGlow.value = .50 + .62 * n; for (const [k, m] of made) { if (m.name === 'room') m.emissiveIntensity = .07 + n * .9; if (m.name === 'signlit' || m.name === 'glow') m.color.setScalar(.82 + .5 * n); if (m.name === 'printlit') m.color.setScalar(.70 + .22 * n); void k; } }
+export function lights(n) { HOME.uGlow.value = .50 + .62 * n; ALL.uRoom.value = .07 + n * .9; ALL.uShine.value = .82 + .5 * n; for (const [k, m] of made) { if (m.name === 'room') m.emissiveIntensity = .07 + n * .9; if (m.name === 'signlit' || m.name === 'glow') m.color.setScalar(.82 + .5 * n); if (m.name === 'printlit') m.color.setScalar(.70 + .22 * n); void k; } }
 
 /** Paints the signs: name -> drawing. Each sign gets one row of a tall picture. */
 let board = null; const ROW = 160; export const PAINTED = {
@@ -190,16 +274,17 @@ const signRow = (i, v) => (i * ROW + (1 - v) * ROW) / 8192;
 
 // ---------------------------------------------------------------- many of the same
 /** How far each kind is shown in full, in the middle version, and at all. */
+const TINTED = ['blade', 'rock', 'panel', 'coat', 'glow'];
 const REACH = { tree: [44, 130, 1e9, 300], bush: [22, 70, 260], small: [16, 45, 130], stone: [24, 80, 420], house: [55, 1e9, 1e9], thing: [30, 90, 320] };
 const ball = new THREE.Sphere(), frustum = new THREE.Frustum(), rear = new THREE.Frustum(), P = new THREE.Matrix4(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = V(0, 1, 0), S = V(), T = V(), E = new THREE.Euler();
 export class Scatter {
   constructor(root) { this.root = root; this.sets = []; this.all = new Set(); this.eye = V(1e9); this.quality = 1; this.kept = null; this.n = 0; }
   /** items: { x, y, z, a: turn, s: size, sy, rx, rz, on, tint }. reach: one of REACH. */
-  add(id, items, { reach = 'thing', sway = 0, fade = 0, root = this.root, shadow = true, name = id, solid = true } = {}) {
-    if (!items.length || !models[id]) { if (!models[id]) console.error('no model', id); return null; } const set = { id, items, reach: Array.isArray(reach) ? reach : REACH[reach], root, shadow, lods: [], name, dirty: true, on: true }, tinted = items.some((i) => i.tint || i.glow);
-    const far = set.reach[3] ? [...models[id], models[id].at(-1)] : models[id]; set.lods = far.map((l, k) => parts(l, k).filter((p) => k < models[id].length || p.mat === 'leaf' || !/^bark/.test(p.mat) || /oak|birch/.test(id)).map((p) => {
-      const g = k < models[id].length ? geometry(l, p) : sparse(l, p), mat = p.mat, m = new THREE.InstancedMesh(/^sign/.test(mat) ? rows(g, l) : g, surface(mat, ['glass', 'sheer'].includes(mat) ? {} : { ...(sway ? { sway } : {}), ...(fade ? { fade } : {}) }), items.length); m.name = name; m.count = 0; m.frustumCulled = m.matrixAutoUpdate = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.receiveShadow = true; m.castShadow = false; if (mat === 'glass' || mat === 'sheer') m.renderOrder = 2; if (mat === 'lawn+') m.renderOrder = 1; const leafy = mat === 'leaf' || mat === 'leaf+' || mat === 'blade' || mat === 'rock' || mat === 'panel' || mat === 'coat' || mat === 'glow'; if (tinted && leafy) { m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(items.length * 3).fill(1), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); }
-      const deep = k > 1; if (/^(leaf|petal|blade)/.test(mat) || deep || !solid) m.raycast = () => {}; m.boundingSphere = new THREE.Sphere(V(), 1e6); m.userData = { part: mat, set }; root.add(m); return m;
+  add(id, items, { reach = 'thing', sway = 0, fade = 0, root = this.root, shadow = true, name = id, solid = true, afar = false } = {}) {
+    if (!items.length || !models[id]) { if (!models[id]) console.error('no model', id); return null; } const set = { id, items, reach: Array.isArray(reach) ? reach : REACH[reach], root, shadow, house: afar || reach === 'house', lods: [], name, dirty: true, on: true }, tinted = items.some((i) => i.tint || i.glow);
+    const far = set.reach[3] ? [...models[id], models[id].at(-1)] : models[id], last = models[id].length; set.lods = far.map((l, k) => parts(l, tinted ? TINTED : null, k < last ? null : /oak|birch/.test(id) ? 'full' : 'bare').map((p) => {
+      const g = k < last || p.geometry ? geometry(l, p) : sparse(l, p), mat = p.mat, own = tinted && (TINTED.includes(mat) || /^green/.test(mat)), m = new THREE.InstancedMesh(/^sign/.test(mat) ? rows(g, l) : g, surface(mat, ['glass', 'sheer'].includes(mat) ? {} : { ...(sway ? { sway } : {}), ...(fade ? { fade } : {}), ...(own ? { tint: true } : {}) }), items.length); m.name = name; m.count = 0; m.frustumCulled = m.matrixAutoUpdate = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.receiveShadow = true; m.castShadow = false; if (mat === 'glass' || mat === 'sheer') m.renderOrder = 2; if (mat === 'lawn+') m.renderOrder = 1; if (own) { m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(items.length * 3).fill(1), 3); m.instanceColor.setUsage(THREE.DynamicDrawUsage); }
+      const deep = k > 1 && !afar; if (/^(leaf|petal|blade)/.test(mat) || deep || !solid) m.raycast = () => {}; else if (/^green/.test(mat)) m.raycast = solidRay; m.boundingSphere = new THREE.Sphere(V(), 1e6); m.userData = { part: mat, set }; root.add(m); return m;
     })); const b = models[id][0], r = Math.hypot(b.hi[0] - b.lo[0], b.hi[1] - b.lo[1], b.hi[2] - b.lo[2]) / 2, c = V((b.hi[0] + b.lo[0]) / 2, (b.hi[1] + b.lo[1]) / 2, (b.hi[2] + b.lo[2]) / 2); set.r = r; set.c = c; for (const i of items) this.settle(set, i); this.blocks(set); this.sets.push(set); return set;
   }
   /** Many things over a wide country: sorted into squares, so that those behind you are left out together. */
@@ -217,8 +302,8 @@ export class Scatter {
   tick(camera, all = null) {
     let keep = false; if (all) this.kept = null; else { camera.updateMatrixWorld(); keep = this.keeps(camera); P.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); frustum.setFromProjectionMatrix(P); this.eye.setFromMatrixPosition(camera.matrixWorld); } const B = all || keep ? null : this.back; if (B) { B.updateWorldMatrix(true, false); rear.setFromProjectionMatrix(P.multiplyMatrices(B.projectionMatrix, B.matrixWorldInverse)); } const e = this.eye, narrow = all ? 1 : Math.max(1, .70 / Math.tan((camera.fov ?? 50) * Math.PI / 360));
     for (const set of this.sets) {
-      const shown = set.on && (!this.only || set.root === this.only) && seen(set.root) && !(all && !set.shadow); if (keep && !set.dirty && set.shown === shown) continue; set.shown = shown; set.dirty = false; if (all) set.dirty = true; const behind = B && [REACH.tree, REACH.bush, REACH.house].includes(set.reach); let mark = 7; const L = set.lods, n = L.map(() => 0); if (shown) for (const block of set.blocks) { if (block.r) { const d = Math.hypot(block.p.x - (all ? all.p.x : e.x), block.p.z - (all ? all.p.z : e.z)); if (all ? d > all.r + block.r : d > block.r + Math.min(1500, set.reach[2] * narrow * this.quality)) continue; if (!all) { ball.center.copy(block.p); ball.radius = block.r + 1 + d * .05; if (!frustum.intersectsSphere(ball) && !(behind && rear.intersectsSphere(ball))) continue; } } for (const i of block.items) {
-        if (!i.on) continue; let k; if (all) { if (Math.hypot(i.c.x - all.p.x, i.c.z - all.p.z) > all.r + i.r) continue; k = Math.min(L.length - 1, i.r > 1.2 || L.length < 2 ? 1 : 0); if (set.reach[2] < 1e8 && i.r < 1.5 && Math.hypot(i.c.x - all.p.x, i.c.z - all.p.z) > 45) continue; if (set.reach === REACH.house) k = 0; }
+      const shown = set.on && (!this.only || set.root === this.only) && seen(set.root) && !(all && !set.shadow); if (keep && !set.dirty && set.shown === shown) continue; set.shown = shown; set.dirty = false; if (all) set.dirty = true; const behind = B && (set.house || [REACH.tree, REACH.bush].includes(set.reach)); let mark = 7; const L = set.lods, n = L.map(() => 0); if (shown) for (const block of set.blocks) { if (block.r) { const d = Math.hypot(block.p.x - (all ? all.p.x : e.x), block.p.z - (all ? all.p.z : e.z)); if (all ? d > all.r + block.r : d > block.r + Math.min(1500, set.reach[2] * narrow * this.quality)) continue; if (!all) { ball.center.copy(block.p); ball.radius = block.r + 1 + d * .05; if (!frustum.intersectsSphere(ball) && !(behind && rear.intersectsSphere(ball))) continue; } } for (const i of block.items) {
+        if (!i.on) continue; let k; if (all) { if (Math.hypot(i.c.x - all.p.x, i.c.z - all.p.z) > all.r + i.r) continue; k = Math.min(L.length - 1, i.r > 1.2 || L.length < 2 ? 1 : 0); if (set.reach[2] < 1e8 && i.r < 1.5 && Math.hypot(i.c.x - all.p.x, i.c.z - all.p.z) > 45) continue; if (set.house) k = 0; }
         else { let d = (Math.hypot(i.c.x - e.x, i.c.y - e.y, i.c.z - e.z) - i.r * .5) / narrow / this.quality; if (d > set.reach[2]) continue; ball.center.copy(i.c); ball.radius = i.r + 1 + d * .05; if (!frustum.intersectsSphere(ball)) { if (!behind || !rear.intersectsSphere(ball)) continue; d *= narrow * this.quality / .75; if (d > set.reach[2]) continue; } k = d < set.reach[0] ? 0 : d < set.reach[1] ? 1 : d < (set.reach[3] ?? 1e9) ? 2 : 3; k = Math.min(k, L.length - 1); }
         const at = n[k]++; mark = Math.imul(mark, 31) + (i.no ??= ++this.n) * 4 + k | 0; for (const m of L[k]) { i.m.toArray(m.instanceMatrix.array, at * 16); const t = m.userData.part === 'glow' ? i.glow : i.tint; if (m.instanceColor && t) t.toArray(m.instanceColor.array, at * 3); }
       } }
@@ -229,9 +314,9 @@ export class Scatter {
 const seen = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
 function rows(g, l) { if (g.userData.rows) return g; const u = g.attributes.uv; for (let k = 0; k < u.count; k++) { const v = u.getY(k), row = Math.floor(v); u.setY(k, signRow(l.signs[row], (v - row - .02) / .96)); } g.userData.rows = true; return g; }
 /** One model by itself, for things that move: a group in the full version. */
-export function single(id, lod = 0) { const l = models[id][Math.min(lod, models[id].length - 1)], o = new THREE.Group(); o.name = id; for (const p of l.parts) { const g = geometry(l, p), m = new THREE.Mesh(/^sign/.test(p.mat) ? rows(g, l) : g, surface(p.mat)); m.castShadow = p.mat !== 'glass' && p.mat !== 'sheer'; m.receiveShadow = true; m.name = p.mat; o.add(m); } return o; }
-/** All parts of a model as [surface, geometry]; with more: as few as possible, these surfaces are given up too; for merging or for lots of moving copies. */
-export const pieces = (id, lod = 0, more = null) => { const l = models[id][Math.min(lod, models[id].length - 1)]; return (more ? parts(l, 1, more) : l.parts).map((p) => [surface(p.mat), geometry(l, p), p.mat]); };
+export function single(id, lod = 0) { const l = models[id][Math.min(lod, models[id].length - 1)], o = new THREE.Group(); o.name = id; for (const p of parts(l)) { const g = geometry(l, p), m = new THREE.Mesh(/^sign/.test(p.mat) ? rows(g, l) : g, surface(p.mat, ONE)); m.castShadow = p.mat !== 'glass' && p.mat !== 'sheer'; m.receiveShadow = true; m.name = p.mat; o.add(m); } return o; }
+/** All parts of a model as [surface, geometry, name]; with apart: as few as possible, only these stay by themselves; for merging or for lots of moving copies. */
+export const pieces = (id, lod = 0, apart = null) => { const l = models[id][Math.min(lod, models[id].length - 1)]; return (apart ? parts(l, apart) : l.parts).map((p) => [surface(p.mat), geometry(l, p), p.mat]); };
 
 // ---------------------------------------------------------------- grass and small plants around you
 /** cell: width of a square in metres, reach: how far they are shown, fill(i, j, put): what grows in a square: put(id, matrix, colour). */
@@ -241,7 +326,7 @@ export class Carpet {
     for (const id of ids) { const l = models[id][0], make = (g, mat, count) => { const m = new THREE.InstancedMesh(g, mat, count); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(count * 3).fill(1), 3); m.frustumCulled = false; m.count = 0; m.name = name; m.receiveShadow = true; m.raycast = () => {}; root.add(m); return m; };
       this.meshes[id] = { a: l.parts.map((p) => make(geometry(l, p), surface(p.mat, { fade: reach }), near ? Math.ceil(Math.PI * (near / cell + 2) ** 2) : n)), b: near ? l.parts.map((p) => { const g = geometry(l, p), h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); const c = Math.floor(g.index.count * thin / 15) * 15; h.setIndex(new THREE.BufferAttribute(g.index.array.slice(0, c), 1)); return make(h, surface(p.mat, { fade: reach }), n); }) : null, na: 0, nb: 0 }; }
   }
-  set visible(v) { this.hidden = !v; for (const m of Object.values(this.meshes)) for (const o of [...m.a, ...(m.b ?? [])]) o.visible = v; }
+  set visible(v) { this.hidden = !v; for (const m of Object.values(this.meshes)) for (const o of [...m.a, ...(m.b ?? [])]) o.visible = v && o.count > 0; }
   /** Forgets everything, for another time or after something was built. */
   clear() { this.cells.clear(); this.at = null; }
   /** high: how far the eye is above the ground. What is out of reach from up there is left out. */
@@ -250,7 +335,7 @@ export class Carpet {
     if (this.cells.size > 14000) this.cells.clear(); const col = new THREE.Color();
     for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) { const d = Math.hypot(i, j) * c; if (d > reach + c) continue; const key = (ci + i) * 65536 + cj + j; let L = this.cells.get(key); if (!L) { L = []; this.fill((ci + i) * c, (cj + j) * c, (id, m, tint) => { const e = [...m.elements]; L.push([id, e, tint.r, tint.g, tint.b]); }); this.cells.set(key, L); }
       for (const [id, e, r, g, b] of L) { const m = this.meshes[id], close = !m.b || d < this.near, list = close ? m.a : m.b, n = close ? m.na++ : m.nb++; for (const o of list) { if (n >= o.instanceMatrix.count) continue; o.instanceMatrix.array.set(e, n * 16); col.setRGB(r, g, b).toArray(o.instanceColor.array, n * 3); } } }
-    for (const m of Object.values(this.meshes)) for (const [list, n] of [[m.a, m.na], [m.b ?? [], m.nb]]) for (const o of list) { o.count = Math.min(n, o.instanceMatrix.count); for (const [a, w] of [[o.instanceMatrix, 16], [o.instanceColor, 3]]) { a.clearUpdateRanges(); a.addUpdateRange(0, o.count * w); a.needsUpdate = true; } }
+    for (const m of Object.values(this.meshes)) for (const [list, n] of [[m.a, m.na], [m.b ?? [], m.nb]]) for (const o of list) { o.count = Math.min(n, o.instanceMatrix.count); o.visible = o.count > 0; for (const [a, w] of [[o.instanceMatrix, 16], [o.instanceColor, 3]]) { a.clearUpdateRanges(); a.addUpdateRange(0, o.count * w); a.needsUpdate = true; } }
   }
 }
 
@@ -299,4 +384,6 @@ export class Shade {
 }
 const FLAT = new Set(['Sky', 'Hills', 'Grass', 'Small plants', 'Road', 'Shoulder', 'Car park', 'Lake', 'Tree shade', 'Flying cars', 'Train', 'Wind turbines', 'Wires']);
 const PLAIN = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false, fog: false }), NONE = new THREE.MeshBasicMaterial({ visible: false }), cuts = new Map();
-const CUT = (m) => { if (!cuts.has(m)) cuts.set(m, new THREE.MeshBasicMaterial({ alphaMap: m.alphaMap, alphaTest: .4, side: THREE.DoubleSide, colorWrite: false, fog: false })); return cuts.get(m); };
+const CUT = (m) => {
+  if (!cuts.has(m)) { const c = new THREE.MeshBasicMaterial({ alphaMap: m.alphaMap, alphaTest: .4, side: THREE.DoubleSide, colorWrite: false, fog: false }); cuts.set(m, c); if (/^green/.test(m.name)) { c.customProgramCacheKey = () => 'greencut'; c.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float made; flat varying float vLeaf;`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvLeaf = step( ${KIND.get('leaf') - .5}, made );`); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nflat varying float vLeaf;').replace('#include <alphamap_fragment>', 'if ( vLeaf > .5 ) diffuseColor.a *= texture2D( alphaMap, vAlphaMapUv ).g;'); }; } } return cuts.get(m);
+};

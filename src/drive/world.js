@@ -160,7 +160,7 @@ export class World {
   }
   /** Light objects that stand still until the car knocks them over. */
   crowd(id, spots, radius, middle, name) {
-    const mesh = new THREE.Group(); mesh.name = name; for (const [mat, g] of pieces(id).map(([m, g]) => [m, g])) { const o = new THREE.InstancedMesh(g, mat, spots.length); o.name = name; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; mesh.add(o); } this.root.add(mesh);
+    const mesh = new THREE.Group(); mesh.name = name; for (const [mat, g] of pieces(id, 0, [])) { const o = new THREE.InstancedMesh(g, mat, spots.length); o.name = name; o.castShadow = o.receiveShadow = true; o.frustumCulled = false; mesh.add(o); } this.root.add(mesh);
     const items = spots.map(([x, z, a]) => ({ home: [x, this.map.height(x, z), z], turn: new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), a) })), set = { mesh, items, radius, middle };
     this.stand(set); return set;
   }

@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import { RigOverlay } from './rig-overlay.js';
 import { StreamingRoom } from './streaming-room.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { Swift } from './swift.js';
+import { Swift, once, tiny } from './swift.js';
+import { Umbras } from './drive/umbra.js';
+import { Coaches } from './drive/coach.js';
+import { handOver } from './drive/land.js';
 import { Photo } from './photo/photo.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
@@ -64,6 +67,7 @@ export class Stage {
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.debug.checkShaderErrors = !!window.__checkShaders; // asking about errors makes the page wait for the graphics card
     this.swift = new Swift(this.renderer);
+    this.umbras = new Umbras();
     this.photo = new Photo(this.renderer);
 
     this.scene = new THREE.Scene();
@@ -339,10 +343,10 @@ export class Stage {
     const bare = Object.create(this.scene, { fog: { value: null }, environment: { value: null }, background: { value: null } });   // shadows are drawn without the haze
     const start = (list, target) => { mine.push(...list); const was = r.getRenderTarget(); if (target) r.setRenderTarget(target); try { r.compile({ traverse: (f) => list.forEach(f), traverseVisible() {} }, this.camera, target ? bare : this.scene); } finally { if (target) r.setRenderTarget(was); } };
     try {
-      root.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material) all.push(o); }); const shade = this.shades(all), total = all.length + shade.length;
+      root.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material) { all.push(o); for (const m of [o.material].flat()) once(m); } }); const shade = this.shades(all), total = all.length + shade.length;
       for (let i = 0; i < all.length; i += 4) { start(all.slice(i, i + 4)); await room(most - 1); tell?.(i / total); }
       for (let i = 0; i < shade.length; i += 2) { start(shade.slice(i, i + 2), this.little ??= new THREE.WebGLRenderTarget(4, 4)); await room(most - 1); tell?.((all.length + i) / total); }
-      await room(0); for (const x of this.pictures(all)) { r.initTexture(x); if (performance.now() - t > 8) { await rest(); t = performance.now(); } }
+      await room(0); while (handOver(r)) if (performance.now() - t > 8) { await rest(); t = performance.now(); } for (const x of this.pictures(all)) { r.initTexture(x); if (performance.now() - t > 8) { await rest(); t = performance.now(); } }
     } catch (e) { console.warn(e); } finally { if (hold) this.held--; } const more = this.twice(root, gently, first); if (gently) await more;
   }
   /** The same for something that is only ever drawn into a picture of its own, by itself. Gives the scene it is in. */
@@ -409,7 +413,9 @@ export class Stage {
       this.keyLight.position.copy(this.shadowAnchor).add(this.keyLightOffset);
     }
     this.rigOverlay.update();
+    if (this.outdoor) { handOver(this.renderer); this.umbras.tick(this.scene); (this.coaches ??= new Coaches((o) => this.compiled(o))).tick(this.scene); tiny.at.setFromMatrixPosition(this.camera.matrixWorld); tiny.k = .0032 / this.camera.projectionMatrix.elements[5]; }
     const light = this.photo.can() && this.lightNow(); if (light) this.photo.draw(this.scene, this.camera, dt, light); else this.renderer.render(this.scene, this.camera);
+    tiny.k = 0;
     this.swift.after(this.scene);
     this.outdoor?.rear();
   }

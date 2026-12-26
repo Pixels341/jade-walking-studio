@@ -77,9 +77,9 @@ def place(P, rest, I, own, a, b, g, opt):
     if b.p == 'robin' and g in ('tee', 'vest'):   # arms held farther out: the shoulders stay round
         x = np.abs(out[:, 0]); out[:, 1] -= .030 * np.exp(-((x - .185) / .050) ** 2) * step((out[:, 1] - 1.30) / .08)
     return out
-def set_in(b, shirt, sleeve, folder, gap=.0022):
+def set_in(b, shirt, sleeve, folder, gap=.0030):
     """The short arms of the shirt narrow down onto the long sleeves: one seam, no step. Remembers which points went along with the sleeve, and how much."""
-    P, S = shirt['P'], sleeve['P']; d = baked(folder, shirt['name']); sh = shares(shirt['a'], shirt['own'], d['P'], d['I'], 4); mix = np.zeros(len(P)); to = np.zeros(len(P), int); NA, DT = 40, .02
+    P, S = shirt['P'], sleeve['P']; d = baked(folder, shirt['name']); sh = shares(shirt['a'], shirt['own'], d['P'], d['I'], 4); mix = np.zeros(len(P)); to = np.zeros(len(P), int); ends = S.copy(); NA, DT = 40, .02
     for s in SIDES:
         k = 1 if s == 'Left' else -1; u, v = b.at[s + 'Arm'], b.at[s + 'ForeArm']; L = v - u; n = np.linalg.norm(L); e = L / n; x = np.cross(e, [0, 0, 1.]); x /= np.linalg.norm(x); y = np.cross(e, x)
         def polar(Q): q = Q - u; t = q @ e / n; q = q - (q @ e)[:, None] * e; return t, np.arctan2(q @ y, q @ x), np.linalg.norm(q, axis=1)
@@ -88,18 +88,31 @@ def set_in(b, shirt, sleeve, folder, gap=.0022):
         for _ in range(2): R = (np.roll(R, 1, 0) + 2 * R + np.roll(R, -1, 0)) / 4; R[:, 1:-1] = (R[:, :-2] + 2 * R[:, 1:-1] + R[:, 2:]) / 4
         st = np.where((P[:, 0] * k > .05))[0]; t, a, r = polar(P[st]); m = (t > -.05) & (r < .13); st, t, a, r = st[m], t[m], a[m], r[m]; f = (a + math.pi) / (2 * math.pi) * NA; i = f.astype(int) % NA; edge = np.full(NA, -9.); np.maximum.at(edge, i, t); edge = np.where(edge < 0, np.median(edge[edge > 0]), edge); edge = np.stack([np.roll(edge, q) for q in range(-3, 4)]).mean(0); w = step((t - (edge[i] - .26)) / .21) * step((sum(sh[st, NAMES.index(s + q)] for q in ('Upper', 'Fore', 'Hand')) - .45) / .35); jj = np.clip((t + .2) / DT - .5, 0, 64.99); j0 = jj.astype(int); fj = jj - j0; g = f - .5; i0 = np.floor(g).astype(int); fi = g - i0; C = lambda p, q: R[p % NA, q]; want = (C(i0, j0) * (1 - fi) + C(i0 + 1, j0) * fi) * (1 - fj) + (C(i0, j0 + 1) * (1 - fi) + C(i0 + 1, j0 + 1) * fi) * fj; want = np.where(st >= shirt['outer'], want - .003, want + gap); q = P[st] - u; ax = (q @ e)[:, None] * e; rad = q - ax; P[st] = u + ax + rad * (1 + w * (want / np.maximum(r, 1e-4) - 1))[:, None]; mix[st] = w
         z = KDTree(len(si)); [z.insert(S[q], c) for c, q in enumerate(si)]; z.balance(); go = st[w > .02]; to[go] = [si[z.find(P[q])[1]] for q in go]
-    shirt['join'] = (mix, to); shirt['P'] = P
-def drop_faces(q, f): q['I'] = q['I'][f]; q['uv'] = q['uv'][f]
-def outfit(b, spec, folder, bodies):
+        # the upper end of the long sleeve stays well inside the short one
+        sj = np.where(S[:, 0] * k > .05)[0]; t, a, r = polar(S[sj]); m = t < 1.; sj, t, a = sj[m], t[m], a[m]; e2 = np.minimum(edge, np.median(edge) + .015)[((a + math.pi) / (2 * math.pi) * NA).astype(int) % NA] - .055; q = S[sj] - u; ax = (q @ e)[:, None] * e; ends[sj] = ax + u + (q - ax) * (1 - .34 * step((e2 - t) / .07))[:, None]
+    sleeve['P'] = ends; shirt['join'] = (mix, to); shirt['P'] = P
+def drop_faces(q, f): q.setdefault('gone', []).append((q['I'][~f], q['uv'][~f])); q['I'] = q['I'][f]; q['uv'] = q['uv'][f]
+def outfit(b, spec, folder, bodies, loose=None):
     """spec: { garment: options }. Out: the pieces in place, and which points of the person stay."""
-    Q = {g: piece(b, g, folder, o, bodies) for g, o in spec.items() if g in G}; low = next((Q[g] for g in LEGS if g in Q), None); top = next((Q[g] for g in TOPS if g in Q), None)
+    Q = {g: piece(b, g, folder, o, bodies) for g, o in spec.items() if g in G}; low = next((Q[g] for g in LEGS if g in Q), None); top = next((Q[g] for g in TOPS if g in Q), None); o = spec.get('skirt'); loose_top = top['P'].copy() if top else None
+    if o:   # the skirt is made around the piece on top, which goes into its band (or, a hoodie, lies over it)
+        import sew; st = shares(top['a'], top['own'], baked(folder, top['name'])['P'], baked(folder, top['name'])['I'], 6); st = sum(st[:, NAMES.index(s + q)] for s in SIDES for q in ('Upper', 'Fore', 'Hand')) < .3; Z, info = sew.skirt(b, Q, dict(o, hips=1) if top['name'] == 'hoodie' else o, folder, bodies); q = dict(P=Z[0], I=Z[1], uv=Z[2], around=Z[3], along=Z[4], part=Z[5], name='skirt', a=b, own=np.zeros(len(Z[0]), int), outer=len(Z[0]), scale=1 / max(.5, info['cu'][-1].max() - info['cu'][-1].min()) * 2 * .992, info=info); q['band'] = np.arange(len(Z[0])) >= info['m'] * info['n'] + 4 * info['n']; Q['skirt'] = q
+        if top['name'] != 'hoodie': sew.tuck(b, top, st, info)
+        else: A, h = hemline(b, top['P'], top['I'], st); a, _ = A.polar(q['P']); up = q['P'][:, 1] - h[((a + math.pi) / (2 * math.pi) * A.N).astype(int) % A.N]; top['P'][st] = over(b, top['P'][st], q['P'][up < .05]); drop_faces(q, (up[q['I']] < .035).any(1))
     if top and low:
         st = shares(top['a'], top['own'], baked(folder, top['name'])['P'], baked(folder, top['name'])['I'], 6); st = sum(st[:, NAMES.index(s + q)] for s in SIDES for q in ('Upper', 'Fore', 'Hand')) < .3; A, h = hemline(b, top['P'], top['I'], st); a, _ = A.polar(low['P']); hh = h[((a + math.pi) / (2 * math.pi) * A.N).astype(int) % A.N]; sl = shares(low['a'], low['own'], baked(folder, low['name'])['P'], baked(folder, low['name'])['I'], 2); up = low['P'][:, 1] - hh
         visible = low['P'][up < .05]; P = over(b, top['P'][st], visible if len(visible) else low['P']); top['P'][st] = P; f = (up[low['I']] < .035).any(1); drop_faces(low, f)
+    if top: top['T'] = loose_top - top['P']   # how it would hang by itself: the app lays it over other things (src/outfit/fit.js)
     if 'vest' in Q and spec.get('sleeve', {}).get('set'): set_in(b, Q['vest'], Q['sleeve'], folder)
-    for g, q in Q.items(): finish(q, baked(folder, g))
+    for g, q in Q.items():
+        if g == 'skirt': continue
+        raw = finish(dict(q, P=q['P'] + q['T']), baked(folder, g))['P'] if 'T' in q and np.abs(q['T']).max() > 1e-5 else None; finish(q, baked(folder, g))
+        if raw is not None: q['D'] = raw - q['P']
+    if low is not None and spec[low['name']].get('cut'): import sew; sew.shorten(b, low, spec[low['name']]['cut'], spec[low['name']].get('wide_at', .010))
+    if loose is not None and any(g in spec for g in ('legs', 'shoes', 'arms')): import sew; loose += sew.sewn(b, Q, spec, folder, bodies)
     boot = next((Q[g] for g in SHOES if g in Q), None)
-    if boot is not None and low is not None:   # the trousers lie around the shoe; what they cover of it is not needed
+    was = [(q, q['P'].copy()) for q in (boot, low) if q is not None and 'short' not in q]
+    if boot is not None and low is not None and 'short' not in low:   # the trousers lie around the shoe; what they cover of it is not needed
         for s in SIDES:
             k = 1 if s == 'Left' else -1; w = np.where((low['P'][:, 0] * k > .02) & (low['P'][:, 1] < .30))[0]; hem = np.percentile(low['P'][w][:, 1], 1.5); m = boot['P'][:, 0] * k > 0; c = ankle(b, s); top = boot['P'][m]; top = top[(top[:, 1] > hem - .03) & (top[:, 1] < hem + .05)]
             if len(top) > 20:
@@ -107,4 +120,6 @@ def outfit(b, spec, folder, bodies):
                 # what is left of the shaft inside the trouser leg stays inside
                 Z = low['P'][w]; a, r = pol(Z); near = np.full(NA, 9.); ib = ((a + math.pi) / (2 * math.pi) * NA).astype(int) % NA; o = (Z[:, 1] < hem + .06) & (Z[:, 1] > hem - .02) & ~inner; np.minimum.at(near, ib[o], r[o]); near = np.where(near > 5, np.median(near[near < 5]), near); near = np.minimum(near, np.minimum(np.roll(near, 1), np.roll(near, -1))) - .006; near = np.maximum(near, .046); X = boot['P'][m]; a, r = pol(X); lim = np.interp(a, np.linspace(-math.pi, math.pi, NA, endpoint=False) + math.pi / NA, near, period=2 * math.pi); g = step((X[:, 1] - hem + .022) / .020); f = 1 + (np.minimum(1, lim / np.maximum(r, .01)) - 1) * g; boot['P'][m] = np.stack([c[0] + (X[:, 0] - c[0]) * f, X[:, 1], c[2] + (X[:, 2] - c[2]) * f], 1)
             f = ~((boot['P'][boot['I']][:, :, 1] > hem + .030).all(1) & m[boot['I']].all(1)); drop_faces(boot, f)
+        for q, P in was: q['D'] = P - q['P']
+    if low is not None and 'short' in low: low.pop('gone', None)
     return Q

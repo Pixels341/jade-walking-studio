@@ -1,7 +1,7 @@
 // What you see of the skate park. park.js says how it is shaped; every slope is built from the same numbers the board rolls on.
 import * as THREE from 'three';
 import { canvas } from '../drive/canvas.js';
-import { grain, surface } from '../drive/land.js';
+import { ONE, grain, surface, together } from '../drive/land.js';
 import { Mason } from '../drive/riviera.js';
 import { BANK, BEND, BOX, DECK, END, LEDGE, RAILS, RISE, SIDE, STAIRS, reach, rim, shape } from './park.js';
 
@@ -105,6 +105,6 @@ export class ParkView {
   }
   /** Out of the lists of corners come things in the scene. */
   finish() {
-    for (const [mat, L] of Object.entries(this.k.far)) { if (!L.p.length) continue; const own = PICTURE.has(mat), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(L.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(L.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(L.u, 2)); if (mat === 'concrete') g.setAttribute('color', new THREE.Float32BufferAttribute(L.c, 4)); else if (!own) g.setAttribute('tone', new THREE.Float32BufferAttribute(L.c, 4)); g.computeBoundingSphere(); const o = new THREE.Mesh(g, own ? this.picture(mat) : mat === 'concrete' ? concrete() : surface(mat)); o.name = 'Skate park'; o.receiveShadow = true; o.castShadow = false; this.root.add(o); } this.k.far = {}; this.k.to = this.k.far;
+    const { concrete: poured, ...rest } = this.k.far; for (const [mat, L] of Object.entries({ ...(poured ? { concrete: poured } : {}), ...together(rest) })) { if (!L.p.length) continue; const own = PICTURE.has(mat), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(L.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(L.n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(L.u, 2)); if (mat === 'concrete') g.setAttribute('color', new THREE.Float32BufferAttribute(L.c, 4)); else if (!own) g.setAttribute('tone', new THREE.Float32BufferAttribute(L.c, 4)); if (L.made) g.setAttribute('made', new THREE.BufferAttribute(new Uint8Array(L.made), 1)); g.computeBoundingSphere(); const o = new THREE.Mesh(g, own ? this.picture(mat) : mat === 'concrete' ? concrete() : surface(mat, ONE)); o.name = 'Skate park'; o.receiveShadow = true; o.castShadow = false; this.root.add(o); } this.k.far = {}; this.k.to = this.k.far;
   }
 }

@@ -1,5 +1,6 @@
 // Metal chests in the country that keep things for you. The lid opens while you look inside.
 import * as THREE from 'three';
+import { asOne } from '../drive/land.js';
 import { overlays } from '../api/overlay.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -9,7 +10,7 @@ function chest() {
   const box = (to, m, w, h, d, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; to.add(b); return b; }, W = 1.1, H = .42, D = .56, t = .025;
   box(g, paint, W, H, t, 0, H / 2 + .05, D / 2 - t / 2); box(g, paint, W, H, t, 0, H / 2 + .05, -D / 2 + t / 2); for (const s of [1, -1]) { box(g, paint, t, H, D, s * (W / 2 - t / 2), H / 2 + .05, 0); box(g, dark, .10, .05, D, s * (W / 2 - .12), .025, 0); box(g, steel, .012, .04, .20, s * (W / 2 + .035), H * .66, 0); for (const z of [.09, -.09]) box(g, steel, .035, .04, .022, s * (W / 2 + .017), H * .66, z); } box(g, inside, W - .04, .02, D - .04, 0, .07, 0);
   for (const x of [-.36, 0, .36]) { box(g, dark, .045, H, .014, x, H / 2 + .05, D / 2 + .006); box(g, dark, .045, H, .014, x, H / 2 + .05, -D / 2 - .006); } for (const s of [1, -1]) for (const z of [1, -1]) box(g, steel, .055, H + .012, .055, s * (W / 2 - .022), H / 2 + .05, z * (D / 2 - .022));
-  const lid = new THREE.Group(); lid.position.set(0, H + .05, -D / 2); g.add(lid); box(lid, paint, W + .02, .075, D + .02, 0, .0375, D / 2); box(lid, inside, W - .05, .006, D - .05, 0, -.002, D / 2); for (const x of [-.36, 0, .36]) box(lid, dark, .045, .016, D + .024, x, .081, D / 2); for (const x of [-.24, .24]) { box(lid, steel, .07, .11, .018, x, .015, D + .022); box(g, steel, .055, .05, .016, x, H - .05, D / 2 + .012); } box(lid, pink, .30, .006, .12, 0, .078, D * .56); g.userData.lid = lid; return g;
+  const lid = new THREE.Group(); lid.position.set(0, H + .05, -D / 2); lid.userData.moves = true; box(lid, paint, W + .02, .075, D + .02, 0, .0375, D / 2); box(lid, inside, W - .05, .006, D - .05, 0, -.002, D / 2); for (const x of [-.36, 0, .36]) box(lid, dark, .045, .016, D + .024, x, .081, D / 2); for (const x of [-.24, .24]) { box(lid, steel, .07, .11, .018, x, .015, D + .022); box(g, steel, .055, .05, .016, x, H - .05, D / 2 + .012); } box(lid, pink, .30, .006, .12, 0, .078, D * .56); asOne(g); asOne(lid); g.add(lid); g.userData.lid = lid; return g;
 }
 export class Stashes {
   constructor(glue) { this.glue = glue; this.list = []; this.names = { 'stash-park': 'the car park stash', 'stash-village': 'the village stash', 'stash-light': 'the lighthouse stash', 'stash-pier': 'the pier stash', 'stash-east': 'the east viewpoint stash', 'stash-farm': 'the farm road stash' }; }

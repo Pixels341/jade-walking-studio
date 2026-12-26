@@ -96,6 +96,7 @@ export class Avatar {
 
     // where the joints of the model itself are while it stands as it was modelled: a hairstyle is put on there (hair/wear.js)
     this.raw = {}; this.rest = {}; for (const n of ['head', 'neck', 'upperChest', 'chest', 'spine', 'hips', 'leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm', 'leftHand', 'rightHand']) { const b = humanoid.getRawBoneNode(n); if (b) { this.raw[n] = b; this.rest[n] = b.matrixWorld.clone(); } }
+    this.joints = Object.fromEntries(Object.keys(humanoid.humanBones).map((n) => [n, humanoid.getRawBoneNode(n)]).filter(([, b]) => b));   // all of them, for the cloth (outfit/fabric.js)
     // Collect bones, rest positions and the humanoid parent of each bone.
     this.bones = new Map();
     const nodeToName = new Map();

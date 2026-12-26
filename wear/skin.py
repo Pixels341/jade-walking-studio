@@ -14,7 +14,7 @@ high = lambda b, Q, s: NECK['d'] + .036 if b.p == 'd' and ('hoodie' in Q or (s.g
 def keep(b, arms=.90, chest=None, top=None):
     """arms: from which part of the forearm on the skin is seen (0 elbow, 1 wrist)"""
     y = b.P[:, 1]; A = limb(b, ARM); head = (y > (NECK[b.p] + (.028 * step((b.at['Neck'][2] + .01 - b.P[:, 2]) / .03) if b.p == 'pixels' else 0) if chest is None else chest)) & (A < .3); r = np.hypot(b.P[:, 0], b.P[:, 2] - b.at['Neck'][2]); skin = (warm(b.C) > .10) & (lum(b.C) > .22); own = np.zeros(len(y), bool)
-    if b.p == 'jade': head &= (r < .078) | (y > 1.625)
+    if b.p == 'jade': head &= (r < .078) | (y > 1.625); head &= (not getattr(b, 'neck', False)) | skin | (y > 1.665) | (lum(b.C) > .42)   # with a neck of its own below, the black collar goes
     elif b.p == 'pixels': head &= skin | (y > 1.49)
     elif b.p == 'robin': head &= (r < .088) | (y > 1.46); head &= skin | (y > 1.47) | ~parts(b, 'Robin body')
     else: head &= skin | (y > 1.65)
