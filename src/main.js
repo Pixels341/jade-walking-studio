@@ -45,7 +45,7 @@ const drive = new Drive({ stage, walk, settings, toast });
 let avatar = null;
 let trackerReady = null;
 let starting=false, attempt=0, fallback=false, engineMessage='Preparing tracking…', engineError='', cameraError='';
-const title='Jade • Walking Studio 4.5';
+const title='Jade • Walking Studio 4.6';
 const engineOptions=()=>({gpu:settings.gpu&&!fallback,poseModel:activePoseModel(),enable:enabledTasks()});
 function cameraInfo(){
  const current=tracker.stream?.getVideoTracks()?.[0];
@@ -559,7 +559,7 @@ function updateHud(dt) {
 function frame(t) {
   // The camera's pictures are read by the same graphics card. On a fast screen it draws less often then, so that they are ready sooner.
   if (tracker.active && t - last < 13) { requestAnimationFrame(frame); return; }
-  const dt = Math.min(0.1, Math.max(0, (t - last) / 1000));
+  const dt = Math.min(0.1, Math.max(0, (t - last) / 1000)), gap = t - last, began = performance.now();
   last = t;
   const now = t / 1000;
   requestAnimationFrame(frame);
@@ -615,6 +615,7 @@ function frame(t) {
     });
   }
   updateHud(dt);
+  stage.photo.pace(gap, performance.now() - began, stage.renderer.domElement.height);
 }
 
 // ------------------------------------------------------------------ startup

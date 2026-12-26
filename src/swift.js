@@ -32,6 +32,17 @@ export const order = (a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.
 /** Glass with two sides is drawn in one go: three.js would draw it twice and set it up anew each time. */
 export const once = (m) => { if (m?.transparent && m.side === THREE.DoubleSide) m.forceSinglePass = true; };
 
+/** Tells a program the places of the shadows only when they have changed since it last heard them. */
+function heard(u) {
+  let was = null; u.setValue = function (gl, list) {
+    const n = this.size * 16; if (was?.length !== n) was = new Float32Array(n).fill(NaN); let news = false;
+    for (let i = 0, k = 0; i < this.size; i++) { const e = list[i].elements; for (let j = 0; j < 16; j++, k++) { const v = Math.fround(e[j]); if (was[k] !== v) { was[k] = v; news = true; } } } if (news) gl.uniformMatrix4fv(this.addr, false, was);
+  };
+}
+/** Pictures that nearly every program looks at keep a place of their own, so that they are not hung up again each time. */
+const PLACE = { envMap: 15, dfgLUT: 14 }, FLAT = 0x8B5E;
+function hung(u, place) { const usual = u.setValue; u.setValue = function (gl, v, textures) { if (!v) { usual.call(this, gl, v, textures); return; } if (this.cache[0] !== place) { gl.uniform1i(this.addr, place); this.cache[0] = place; } textures.setTexture2D(v, place); }; }
+
 export class Swift {
   constructor(renderer) { this.renderer = renderer; this.n = 0; this.known = 0; renderer.setOpaqueSort(order); const { shadowMap: s } = renderer, draw = s.render; s.render = function (...a) { cast(true); try { return draw.apply(this, a); } finally { cast(false); } }; }
   /** After a picture: looks at what was drawn. New programs learn to be quiet, and materials remember their program. */
@@ -39,6 +50,7 @@ export class Swift {
     const r = this.renderer, many = r.info.programs?.length ?? 0; if (many === this.known && this.n++ % 20) return; this.known = many;
     const list = r.renderLists.get(scene, 0); for (const part of [list.opaque, list.transparent, list.transmissive]) for (const item of part) {
       const m = item.material; once(m); const p = m && r.properties.get(m).currentProgram; if (!p) continue; m.swift = p.id; if (p.swift) continue; p.swift = true; const u = p.getUniforms().map; for (const k of ['pointLights', 'spotLights']) if (u[k]?.seq && !u[k].quiet) quiet(u[k]);
+      for (const k of ['spotLightMatrix', 'directionalShadowMatrix']) if (u[k]?.size) heard(u[k]); for (const k in PLACE) if (u[k]?.type === FLAT && !u[k].size) hung(u[k], PLACE[k]);
     }
   }
 }

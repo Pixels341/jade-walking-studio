@@ -1,6 +1,7 @@
 // How today's big country looks: hills, roads and where they meet, the sea, woods, a village, a lighthouse and a pier. wide.js has the shape of it.
 import * as THREE from 'three';
 import { ROAD_HALF, WATER, clamp, fbm, mix, noise, rng, smooth } from './map.js';
+import { prune } from '../prune.js';
 import { WIDE, cliff, coast, shoreline } from './wide.js';
 import { field, near, taken } from './bay.js';
 import { Riviera } from './riviera.js';
@@ -34,7 +35,7 @@ export function patch(map, x0, z0, cell, w, h, high, puddles = []) {
 
 export class Country {
   constructor(world, soil) {
-    this.world = world; this.map = world.map; this.wide = this.map.land; this.root = new THREE.Group(); this.root.name = 'Country'; world.root.add(this.root); this.solids = []; this.sets = []; this.turning = [];
+    this.world = world; this.map = world.map; this.wide = this.map.land; this.root = prune(new THREE.Group(), { fixed: true }); this.root.name = 'Country'; world.root.add(this.root); this.solids = []; this.sets = []; this.turning = [];
     this.soil = soil;
   }
   /** Built piece by piece, see World. */

@@ -61,7 +61,7 @@ function skyDome(real) {
 
 export class World {
   constructor(renderer, map, real = { value: 0 }) {
-    this.map = map; this.renderer = renderer; this.sun = SUN; this.root = prune(new THREE.Group()); this.root.name = 'Outdoors'; this.props = [];
+    this.map = map; this.renderer = renderer; this.sun = SUN; this.root = prune(new THREE.Group(), { fixed: true }); this.root.name = 'Outdoors'; this.props = [];
     this.sky = skyDome(real);
   }
   /** Everything outdoors, piece by piece: in one go the page would not answer for several seconds. */

@@ -110,7 +110,7 @@ class Smoke {
   /** Smoke all the way from where somebody was to where they are. */
   trail(who, x, y, z, colour) { const l = this.last.get(who); if (!l || hypot(x - l.x, y - l.y, z - l.z) > 12) { this.last.set(who, { x, y, z }); return; } const step = .30; for (let d = hypot(x - l.x, y - l.y, z - l.z), n = 0; d > step && n < 12; n++, d -= step) { const k = step / d; l.x += (x - l.x) * k; l.y += (y - l.y) * k; l.z += (z - l.z) * k; this.add(l.x, l.y, l.z, colour); } }
   add(x, y, z, colour) { const i = this.n = (this.n + 1) % this.many, c = (this.C ??= new THREE.Color()).set(colour), j = () => (Math.random() - .5) * .16; this.p.set([x + j(), y + j(), z + j()], i * 3); this.c.set([c.r, c.g, c.b], i * 3); this.t[i] = 0; this.g.attributes.position.needsUpdate = this.g.attributes.color.needsUpdate = true; this.live = true; }
-  update(dt, stage) { this.m.visible = !!this.live; if (!this.live) return; let any = false; for (let i = 0; i < this.many; i++) if (this.t[i] < 8) { this.t[i] += dt; any = true; } this.live = any; this.g.attributes.age.needsUpdate = true; const h = stage.renderer.domElement.height; this.u.tall.value = h / (2 * Math.tan(stage.camera.fov * PI / 360)); this.u.light.value = .35 + .65 * min(1, stage.keyLight.intensity / 3); }
+  update(dt, stage) { this.m.visible = !!this.live; if (!this.live) return; let any = false; for (let i = 0; i < this.many; i++) if (this.t[i] < 8) { this.t[i] += dt; any = true; } this.live = any; this.g.attributes.age.needsUpdate = true; const h = stage.tall; this.u.tall.value = h / (2 * Math.tan(stage.camera.fov * PI / 360)); this.u.light.value = .35 + .65 * min(1, stage.keyLight.intensity / 3); }
   dispose() { this.m.removeFromParent(); this.g.dispose(); this.m.material.dispose(); }
 }
 

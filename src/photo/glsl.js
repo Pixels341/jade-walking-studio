@@ -103,7 +103,7 @@ void main() {
 /** Everything together, and then film: soft shoulders for bright things, a little contrast, a trace of grain. */
 export const FILM = `${HEAD}${PLACE}${BACK}
 uniform sampler2D map, depth, shade, glow, adapt, rays, soft; uniform vec2 px, half2, range; uniform mat3 turn; uniform vec3 sun, sunlight, air; uniform vec4 fog; // density of the haze, height of the camera, how much of it, its share near the ground
-uniform float dark, touch, shaded, bloom, bright, ray, blurred, crisp, grain, rim, time, warmth, film; uniform vec4 tone; out vec4 o; // tone: contrast, color, how much the eye adapts, sun in the haze
+uniform float dark, touch, shaded, bloom, bright, ray, blurred, crisp, grain, rim, time, warmth, film, large; uniform vec4 tone; out vec4 o; // tone: contrast, color, how much the eye adapts, sun in the haze
 // AgX by Troy Sobotka, in the short form of Benjamin Wrensch: like film, very bright colors go towards white
 vec3 agx(vec3 c) {
   c = mat3( .842479062253094, .0423282422610123, .0423756549057051, .0784335999999992, .878468636469772, .0784336, .0792237451477643, .0791661274605434, .879142973793104 ) * c;
@@ -114,8 +114,14 @@ vec3 agx(vec3 c) {
 }
 // the way the game shows its colors without film
 vec3 neutral(vec3 c) { float x = min( c.r, min( c.g, c.b ) ); c -= x < .08 ? x - 6.25 * x * x : .04; float t = max( c.r, max( c.g, c.b ) ); if ( t > .76 ) { float n = 1. - .0576 / ( t - .52 ); c = mix( c * n / t, vec3( n ), 1. - 1. / ( .15 * ( t - n ) + 1. ) ); } return mix( c * 12.92, 1.055 * pow( max( c, 0. ), vec3( 1. / 2.4 ) ) - .055, step( .0031308, c ) ); }
+// A picture drawn with fewer dots, enlarged: a soft curve through four points each way (Catmull-Rom), so that edges stay crisp. Five looks are enough, the corners hardly count.
+vec3 bigger(vec2 q, vec2 n) {
+  vec2 a = q * n, i = floor( a - .5 ) + .5, f = a - i, w0 = f * ( -.5 + f * ( 1. - .5 * f ) ), w1 = 1. + f * f * ( -2.5 + 1.5 * f ), w2 = f * ( .5 + f * ( 2. - 1.5 * f ) ), w3 = f * f * ( -.5 + .5 * f ), m = w1 + w2, x0 = ( i - 1. ) / n, x1 = ( i + w2 / m ) / n, x2 = ( i + 2. ) / n;
+  float k0 = m.x * w0.y, k1 = w0.x * m.y, k2 = m.x * m.y, k3 = w3.x * m.y, k4 = m.x * w3.y;
+  return ( look( map, vec2( x1.x, x0.y ) ).rgb * k0 + look( map, vec2( x0.x, x1.y ) ).rgb * k1 + look( map, x1 ).rgb * k2 + look( map, vec2( x2.x, x1.y ) ).rgb * k3 + look( map, vec2( x1.x, x2.y ) ).rgb * k4 ) / ( k0 + k1 + k2 + k3 + k4 );
+}
 void main() {
-  ivec2 p = ivec2( gl_FragCoord.xy ), last = textureSize( map, 0 ) - 1; vec3 c = texelFetch( map, p, 0 ).rgb;
+  ivec2 last = textureSize( map, 0 ) - 1, p = large > .5 ? min( ivec2( uv * vec2( last + 1 ) ), last ) : ivec2( gl_FragCoord.xy ); vec3 c = large > .5 ? clamp( bigger( uv, vec2( last + 1 ) ), 0., 1. ) : texelFetch( map, p, 0 ).rgb;
   // a little sharper, but never beyond the brightest and darkest neighbour
   if ( crisp > 0. ) { vec3 a = texelFetch( map, clamp( p + ivec2( 0, 1 ), ivec2( 0 ), last ), 0 ).rgb, b = texelFetch( map, clamp( p - ivec2( 0, 1 ), ivec2( 0 ), last ), 0 ).rgb, d = texelFetch( map, clamp( p + ivec2( 1, 0 ), ivec2( 0 ), last ), 0 ).rgb, e = texelFetch( map, clamp( p - ivec2( 1, 0 ), ivec2( 0 ), last ), 0 ).rgb;
     vec3 lo = min( c, min( min( a, b ), min( d, e ) ) ), hi = max( c, max( max( a, b ), max( d, e ) ) ), k = sqrt( clamp( min( lo, 1. - hi ) / max( hi, 1e-3 ), 0., 1. ) ) * -.19 * crisp; c = clamp( ( ( a + b + d + e ) * k + c ) / ( 1. + 4. * k ), lo, hi ); }

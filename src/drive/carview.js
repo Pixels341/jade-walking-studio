@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { clamp, mix } from './map.js';
 import { WHEEL_TURN } from './seat.js';
 import { CARS } from './cars.js';
+import { lean } from '../prune.js';
 import { Dash, Pod, engine } from './dash.js';
 import { Puffs } from './puffs.js';
 import { Controls, fresh } from './controls.js';
@@ -57,7 +58,7 @@ const cleared = new WeakMap();   // the insides without their shift knob: one co
 const LIT = new Map();   // where the lamps of each kind of car sit: found once
 export class CarView {
   constructor(source, map, { spec = CARS[0], live = false, soiled = false } = {}) {
-    this.map = map; this.spec = spec; const root = this.root = new THREE.Group(), body = this.body = new THREE.Group(); root.name = 'Car'; root.add(body); this.part = {}; const named = [], loose = [];
+    this.map = map; this.spec = spec; const root = this.root = lean(new THREE.Group()), body = this.body = new THREE.Group(); root.name = 'Car'; root.add(body); this.part = {}; const named = [], loose = [];
     source.traverse((o) => { if (PARTS.test(o.name)) named.push(o); else if (o.userData.kind) loose.push(o); }); for (const o of named) { this.part[o.name] = o; (/^(wheel|caliper)/.test(o.name) ? root : body).add(o); }
     const own = new Map(); this.lamp = {};
     for (const [name, p] of [...Object.entries(this.part), ...loose.filter((o) => o.userData.kind === 'popup').map((o) => ['popup', o])]) p.traverse((o) => {

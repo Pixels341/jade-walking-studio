@@ -544,7 +544,7 @@ export class Drive {
   }
   /** Other player, loose objects, lamps, smoke, night and sound. */
   surroundings(dt) {
-    const { car, sw, stage, sound } = this, now = performance.now(), camera = stage.camera, target = this.dark ? 1 : 0, size = stage.renderer.domElement.height;
+    const { car, sw, stage, sound } = this, now = performance.now(), camera = stage.camera, target = this.dark ? 1 : 0, size = stage.tall;
     if (this.night !== target) { this.night = Math.abs(target - this.night) < .004 ? target : this.night + (target - this.night) * (1 - Math.exp(-dt * 2.6)); this.world.daylight(stage, this.night); }
     const flat = V(1, 0, 0).applyQuaternion(camera.quaternion), hear = (c) => { const d = V(c.x, c.y + .6, c.z).sub(camera.position), far = d.length(); return { distance: far, pan: far > .5 ? d.dot(flat) / far * clamp(far / 4, 0, 1) : 0 }; };
     const ctx = { night: this.night, camera, height: size, time: this.time, others: [], me: car, mine: this.own, beside: this.guest, own: this.cabin.own, apart: this.apart, sound: (n, c) => { if (sound.ctx) { const h = hear(c); sound.once(n, undefined, 1 / (1 + (h.distance / 9) ** 1.35)); } } };

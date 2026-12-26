@@ -3,6 +3,7 @@
 // on or off needs nothing to be made ready again.
 import * as THREE from 'three';
 import * as G from './glsl.js';
+import { Fit } from './fit.js';
 
 const KEY = 'jade-photo';
 export const LEVELS = [['off', 'Off'], ['light', 'Light'], ['full', 'Full']];
@@ -14,6 +15,7 @@ export const PARTS = [
   ['film', 'Film colors', 'softer highlights, deeper shadows, eyes that get used to the light'],
   ['blur', 'Blurry background in film scenes', 'bowling replays and the paint shop'],
   ['grain', 'Film grain', 'a trace of it, like on real film'],
+  ['fit', 'Keep it smooth', 'on very large screens, draws with fewer dots while the graphics card cannot keep up'],
 ];
 /** What somebody chose, from what was kept. Anything unknown becomes what is normal. */
 export function readChoice(text) {
@@ -34,13 +36,18 @@ const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), SIZES = 6;
 
 export class Photo {
   constructor(renderer) {
-    this.renderer = renderer; this.look = LOOK; this.sky = { value: 0 }; Object.assign(this, readChoice((() => { try { return localStorage.getItem(KEY); } catch { return null; } })())); this.size = V2(); this.ready = false; this.time = 0; this.fresh = true; this.focus = null; this.open = 0; this.sharp = .3; this.inside = 0;
+    this.renderer = renderer; this.look = LOOK; this.sky = { value: 0 }; Object.assign(this, readChoice((() => { try { return localStorage.getItem(KEY); } catch { return null; } })())); this.size = V2(); this.ready = false; this.time = 0; this.fresh = true; this.focus = null; this.open = 0; this.sharp = .3; this.inside = 0; this.fit = new Fit(); this.k = 1;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); this.sheet = new THREE.Mesh(g); this.sheet.frustumCulled = false; this.sheet.matrixAutoUpdate = false;
   }
   get on() { return this.level !== 'off'; }
   keep() { try { localStorage.setItem(KEY, JSON.stringify({ level: this.level, parts: this.parts })); } catch { /* storage is off */ } this.changed?.(); }
   set(level) { this.level = level; this.keep(); }
   part(k, on) { this.parts[k] = on; this.keep(); }
+
+  /** How large the picture is really drawn, as a part of the full height. */
+  get share() { return this.on && this.ready && this.parts.fit ? this.k : 1; }
+  /** After every picture, see fit.js. */
+  pace(gap, work, height) { if (!this.on || !this.ready || !this.parts.fit) return; if (this.fit.tick(gap, work, height)) this.k = this.fit.k; }
 
   /** The programs, asked for once and made in the background. Until they are there the picture is drawn as always. */
   prepare() {
@@ -49,7 +56,7 @@ export class Photo {
     this.sun = V(); this.gain = { value: 1 }; const p = this.programs = {
       depth: make(G.DEPTH, { depth: null, range, every: 2 }), shade: make(G.SHADE, { far: null, px: V2(), eye, sun: V(), reach: .8, scale: 1, touch: 1, turns: 3 }), smooth: make(G.SMOOTH, { map: null, way: V2() }),
       down: make(G.DOWN, { map: null, px: V2(), first: 0 }), up: make(G.UP, { map: null, fine: null, px: V2(), part: .5 }), eye: make(G.EYE, { map: null, was: null, k: 1 }), rays: make(G.RAYS, { far: null, map: null, at: V2(), shape: 1, first: 1 }), blur: make(G.BLUR, { map: null, far: null, px: V2(), focus: 5, open: 0, most: 14, sharp: .3 }),
-      film: make(G.FILM, { map: null, depth: null, shade: null, glow: null, adapt: null, rays: null, soft: null, px: V2(), half2: V2(), range, eye, turn: new THREE.Matrix3(), sun: V(), sunlight: V(), air: V(), fog: new THREE.Vector4(), dark: 1.2, touch: .5, shaded: 1, bloom: .06, bright: 1, ray: 0, blurred: 0, crisp: 1, grain: .03, rim: .5, time: 0, warmth: 0, film: 1, tone: new THREE.Vector4(1.2, 1.2, .15, .03) }),
+      film: make(G.FILM, { map: null, depth: null, shade: null, glow: null, adapt: null, rays: null, soft: null, px: V2(), half2: V2(), range, eye, turn: new THREE.Matrix3(), sun: V(), sunlight: V(), air: V(), fog: new THREE.Vector4(), dark: 1.2, touch: .5, shaded: 1, bloom: .06, bright: 1, ray: 0, blurred: 0, crisp: 1, grain: .03, rim: .5, time: 0, warmth: 0, film: 1, large: 0, tone: new THREE.Vector4(1.2, 1.2, .15, .03) }),
     };
     for (const k of ['down', 'blur', 'film']) p[k].uniforms.gain = this.gain;
     const all = new THREE.Group(); for (const m of Object.values(p)) all.add(new THREE.Mesh(this.sheet.geometry, m)); const wait = r.compileAsync(all, cam); wait.then(() => { this.ready = true; }, (e) => console.warn(e));
@@ -77,7 +84,7 @@ export class Photo {
    * Draws the scene and everything after it. light: { sun: direction to it, color: how strong, air: color of the haze, fog: its density, high: camera above the ground of the valley, out: 1 outdoors 0 inside, moon: 0 by day 1 by night }
    */
   draw(scene, camera, dt, light) {
-    const r = this.renderer, { full: strong, parts } = { full: this.level === 'full', parts: this.parts }, was = { clear: r.autoClear, info: r.info.autoReset }; r.getDrawingBufferSize(size); { const every = strong ? 2 : 4; if (!this.all || size.x !== this.size.x || size.y !== this.size.y || every !== this.every) this.build(size.x, size.y, every); }
+    const r = this.renderer, { full: strong, parts } = { full: this.level === 'full', parts: this.parts }, was = { clear: r.autoClear, info: r.info.autoReset }; r.getDrawingBufferSize(size); const large = this.share < 1; if (large) size.set(Math.round(size.x * this.share), Math.round(size.y * this.share)); { const every = strong ? 2 : 4; if (!this.all || size.x !== this.size.x || size.y !== this.size.y || every !== this.every) this.build(size.x, size.y, every); }
     r.setRenderTarget(this.full); r.render(scene, camera); this.time += dt; r.autoClear = false; r.info.autoReset = false;
     const e = camera.projectionMatrix.elements, [w, h] = this.half, px = [1 / w, 1 / h], view = camera.matrixWorldInverse, map = this.full.texture, depth = this.full.depthTexture, S = this.sun.copy(light.sun).normalize(), near = dirTo.copy(S).transformDirection(view), day = 1 - light.moon;
     this.eye.set(1 / e[0], 1 / e[5], e[8], e[9]); this.range.set(camera.near, camera.far); this.gain.value = r.toneMappingExposure; const out = light.out;
@@ -93,7 +100,7 @@ export class Photo {
     let ray = 0; if (parts.air && strong && near.z < -.05) { const x = near.x / -near.z * e[0] - e[8], y = near.y / -near.z * e[5] - e[9], over = Math.max(Math.abs(x), Math.abs(y)); ray = Math.max(0, Math.min(1, (1.9 - over) / .8)) * (1 - light.moon * .8); if (ray > 0) for (const i of [0, 1]) this.go('rays', this.beams[i], { far, map: this.beams[1 - i].texture, at: [x * .5 + .5, y * .5 + .5], shape: size.x / size.y, first: 1 - i }); }
     const soft = parts.blur && strong && this.focus && this.open > .02; if (soft) { this.softly ??= this.target(w, h, THREE.RGBAFormat, THREE.HalfFloatType, 'RGBA16F'); const most = h / 1080 * 13; this.go('blur', this.softly, { map, far, px, focus: this.focus, open: most * this.open, most, sharp: this.sharp }); }
     const { haze, beam, ...look } = parts.film ? this.look : PLAIN, moon = light.moon; if (parts.film && moon > 0) { look.tone = [look.tone[0] - .42 * moon, look.tone[1] - .1 * moon, look.tone[2], look.tone[3]]; look.bright *= 1 - .22 * moon; } this.go('film', null, { ...look, map, depth, shade: this.shades[0].texture, glow: this.rise[0].texture, adapt: this.eyes[0].texture, rays: this.beams[1].texture, soft: soft ? this.softly.texture : this.rise[0].texture, half2: px, sun: [S.x, S.y, S.z], sunlight: [light.color.r, light.color.g, light.color.b], air: [light.air.r, light.air.g, light.air.b],
-      fog: [light.fog * haze, light.high, parts.air ? out : 0, 1.6], shaded: parts.shade ? 1 : 0, touch: .5 * out * day, bloom: parts.glow ? (strong ? .05 : .045) : 0, ray: ray * beam, crisp: strong ? look.crisp : 0, blurred: soft ? 1 : 0, grain: parts.grain ? .035 : 0, time: this.time });
+      fog: [light.fog * haze, light.high, parts.air ? out : 0, 1.6], shaded: parts.shade ? 1 : 0, touch: .5 * out * day, bloom: parts.glow ? (strong ? .05 : .045) : 0, ray: ray * beam, crisp: strong ? look.crisp : 0, blurred: soft ? 1 : 0, grain: parts.grain ? .035 : 0, time: this.time, large: large ? 1 : 0 });
     this.programs.film.uniforms.turn.value.setFromMatrix4(camera.matrixWorld); r.setRenderTarget(null); r.autoClear = was.clear; r.info.autoReset = was.info;
   }
 }

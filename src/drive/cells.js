@@ -57,7 +57,10 @@ export function sortOut(root) {
   if (!queue.length) return busy ?? Promise.resolve();
   return busy ??= (async () => { await null; while (queue.length) { const c = queue.shift(); try { await calmly(c.build(), 5, 6); } catch (e) { console.error(e); } } busy = null; })();
 }
-/** Everything in a list of objects that a line meets, nearest first. What cannot be seen is left out. */
+/** Somebody looks at this one right now: it is sorted before all the others. */
+function hurry(c) { const i = queue.indexOf(c); if (i > 0) { queue.splice(i, 1); queue.unshift(c); } }
+const HUGE = 12000;
+/** Everything in a list of objects that a line meets, nearest first. What cannot be seen is left out, and so is a huge model that is not sorted yet: going through all its triangles would stop the game for half a second each time. */
 export function meet(list, ray) {
-  const out = [], look = (o) => { if (!o.visible) return; if (o.isMesh && o.layers.test(ray.layers)) { const c = made.get(o.geometry); if (c?.good) c.cast(o, ray, out); else { if (!c && fits(o)) sortOut(o); o.raycast(ray, out); } } for (const k of o.children) look(k); }; for (const o of list) look(o); return out.sort((a, b) => a.distance - b.distance);
+  const out = [], look = (o) => { if (!o.visible) return; if (o.isMesh && o.layers.test(ray.layers)) { const c = made.get(o.geometry); if (c?.good) c.cast(o, ray, out); else { const many = c ? !c.ready : fits(o); if (many) { if (!c) sortOut(o); hurry(made.get(o.geometry)); } if (!many || (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3 < HUGE) o.raycast(ray, out); } } for (const k of o.children) look(k); }; for (const o of list) look(o); return out.sort((a, b) => a.distance - b.distance);
 }

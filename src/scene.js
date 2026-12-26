@@ -3,6 +3,7 @@ import { RigOverlay } from './rig-overlay.js';
 import { StreamingRoom } from './streaming-room.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Swift, once, tiny } from './swift.js';
+import { Coarse } from './coarse.js';
 import { Umbras } from './drive/umbra.js';
 import { Coaches } from './drive/coach.js';
 import { handOver } from './drive/land.js';
@@ -66,11 +67,11 @@ export class Stage {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.debug.checkShaderErrors = !!window.__checkShaders; // asking about errors makes the page wait for the graphics card
-    this.swift = new Swift(this.renderer);
+    this.swift = new Swift(this.renderer); this.coarse = new Coarse(this.renderer, (a) => new THREE.BufferAttribute(a, 1));
     this.umbras = new Umbras();
     this.photo = new Photo(this.renderer);
 
-    this.scene = new THREE.Scene();
+    this.scene = new THREE.Scene(); this.scene.matrixAutoUpdate = false;   // it never moves, and so nothing in it has to be put together anew only because of it
     this.camera = new THREE.PerspectiveCamera(30, 1, 0.05, 100);
     this.camera.position.set(0, 1.4, 2.2);
 
@@ -136,6 +137,9 @@ export class Stage {
     this._inset = -1;
     if (inset !== undefined) this.setSideInset(inset);
   }
+
+  /** How many dots high the picture is drawn, which can be fewer than the screen has. */
+  get tall() { return Math.round(this.renderer.domElement.height * this.photo.share); }
 
   applySettings(s) {
     const body = document.body;
@@ -412,6 +416,9 @@ export class Stage {
       this.keyLight.target.position.copy(this.shadowAnchor);
       this.keyLight.position.copy(this.shadowAnchor).add(this.keyLightOffset);
     }
+    // on a fast screen the shadows are drawn for every second picture: nobody sees them lag by a hundredth of a second
+    { const { shadow } = this.keyLight; this.shadeAge = (this.shadeAge ?? 1) + dt; shadow.autoUpdate = !dt || this.shadeAge >= 1 / 80; if (shadow.autoUpdate) this.shadeAge = 0; }
+    if (this.outdoor && (this.outside = (this.outside ?? 0) + dt) > 12) this.coarse.look(this.camera.position, 2 / (this.camera.projectionMatrix.elements[5] * this.tall)); else this.coarse.look(null, 0);
     this.rigOverlay.update();
     if (this.outdoor) { handOver(this.renderer); this.umbras.tick(this.scene); (this.coaches ??= new Coaches((o) => this.compiled(o))).tick(this.scene); tiny.at.setFromMatrixPosition(this.camera.matrixWorld); tiny.k = .0032 / this.camera.projectionMatrix.elements[5]; }
     const light = this.photo.can() && this.lightNow(); if (light) this.photo.draw(this.scene, this.camera, dt, light); else this.renderer.render(this.scene, this.camera);
