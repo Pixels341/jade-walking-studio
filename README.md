@@ -4,7 +4,7 @@ An open world to walk, drive, fly, skate and bowl in, alone or with a friend. It
 
 ## Play
 
-1. Download **JadeWalkingStudio.exe** from the newest release.
+1. Download [**JadeWalkingStudio.exe**](https://github.com/Pixels341/jade-walking-studio/releases/latest/download/JadeWalkingStudio.exe).
 2. Start it. The first time it downloads the game (about 700 MB). After that it only fetches what changed.
 3. That is all: every time you start it, it looks for a newer version and brings the game up to date by itself. Without internet it starts the version you have.
 
