@@ -37,7 +37,10 @@ namespace Jade
             var o = new Options(args);
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | (SecurityProtocolType)12288;
             ServicePointManager.DefaultConnectionLimit = 8;
-            bool first; using (var one = new Mutex(true, "JadeWalkingStudio-" + Tools.Hash(Encoding.UTF8.GetBytes(o.Root.ToLowerInvariant())).Substring(0, 16), out first))
+            bool first; var name = "JadeWalkingStudio-" + Tools.Hash(Encoding.UTF8.GetBytes(o.Root.ToLowerInvariant())).Substring(0, 16); var one = new Mutex(true, name, out first);
+            // started by the client that was just replaced: that one needs a moment to go
+            for (int n = 0; !first && o.Again && n < 40; n++) { one.Dispose(); Thread.Sleep(250); one = new Mutex(true, name, out first); }
+            using (one)
             {
                 if (!first) { if (o.Quiet) { Console.WriteLine("already running"); return 3; } MessageBox.Show("Jade Walking Studio is already starting.", "Jade Walking Studio"); return 3; }
                 if (o.Quiet) { var u = new Updater(o, (t, k) => { }); try { var r = u.Run(CancellationToken.None).GetAwaiter().GetResult(); Console.WriteLine(r); if (o.Play) u.Start(); return u.Again ? 10 : 0; } catch (Exception e) { Console.WriteLine("FAILED " + e.GetBaseException().Message); return 1; } }
@@ -46,14 +49,14 @@ namespace Jade
         }
     }
 
-    /// <summary>--root folder, --from address, --quiet (no window), --no-play. Only for trying it out; players need none of them.</summary>
+    /// <summary>--root folder, --from address, --quiet (no window), --no-play, --away (the window outside the screen), --again (after a change of the client). Only for trying it out; players need none of them.</summary>
     public class Options
     {
-        public string Root, From = Built.From; public bool Quiet, Play = true;
+        public string Root, From = Built.From; public bool Quiet, Away, Again, Play = true;
         public Options(string[] a)
         {
             Root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Jade Walking Studio");
-            for (int i = 0; i < a.Length; i++) { if (a[i] == "--root" && i + 1 < a.Length) Root = Path.GetFullPath(a[++i]); else if (a[i] == "--from" && i + 1 < a.Length) From = a[++i]; else if (a[i] == "--quiet") Quiet = true; else if (a[i] == "--no-play") Play = false; }
+            for (int i = 0; i < a.Length; i++) { if (a[i] == "--root" && i + 1 < a.Length) Root = Path.GetFullPath(a[++i]); else if (a[i] == "--from" && i + 1 < a.Length) From = a[++i]; else if (a[i] == "--quiet") Quiet = true; else if (a[i] == "--no-play") Play = false; else if (a[i] == "--away") Away = true; else if (a[i] == "--again") Again = true; }
             var u = new Uri(From); if (u.Scheme != "https" && !(u.Scheme == "http" && u.IsLoopback)) throw new ArgumentException("Updates only come over a secure connection.");
         }
     }
@@ -181,7 +184,7 @@ namespace Jade
         readonly Options o; readonly CancellationTokenSource stop = new CancellationTokenSource(); string text = "Starting", news = "", problem = null; double k = -1, shown = 0, phase = 0; readonly System.Windows.Forms.Timer beat = new System.Windows.Forms.Timer { Interval = 16 }; readonly Button again, play; Updater u;
         public Window(Options o)
         {
-            this.o = o; Text = "Jade Walking Studio"; ClientSize = new Size(620, 330); FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = FormStartPosition.CenterScreen; BackColor = Color.FromArgb(18, 13, 38); ForeColor = Color.White; DoubleBuffered = true; AutoScaleMode = AutoScaleMode.Dpi; Font = new Font("Segoe UI", 10f); try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) { }
+            this.o = o; Text = "Jade Walking Studio"; ClientSize = new Size(620, 330); FormBorderStyle = FormBorderStyle.FixedSingle; MaximizeBox = false; StartPosition = o.Away ? FormStartPosition.Manual : FormStartPosition.CenterScreen; if (o.Away) { Location = new Point(-6000, -6000); ShowInTaskbar = false; } BackColor = Color.FromArgb(18, 13, 38); ForeColor = Color.White; DoubleBuffered = true; AutoScaleMode = AutoScaleMode.Dpi; Font = new Font("Segoe UI", 10f); try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch (Exception) { }
             again = Make("Try again", 1); play = Make("Play without updating", 0); again.Click += (s, e) => Go(); play.Click += (s, e) => { u.Start(); Close(); };
             beat.Tick += (s, e) => { phase += .016; shown += (Math.Max(0, k) - shown) * .18; Invalidate(); }; beat.Start(); Shown += (s, e) => Go(); FormClosing += (s, e) => stop.Cancel();
         }
@@ -191,7 +194,7 @@ namespace Jade
             problem = null; again.Visible = play.Visible = false; k = -1; u = new Updater(o, (t, q) => { text = t; k = q; });
             try
             {
-                var r = await Task.Run(() => u.Run(stop.Token)); if (u.Again) { Process.Start(new ProcessStartInfo(Application.ExecutablePath, string.Join(" ", Environment.GetCommandLineArgs().Skip(1).Select(a => "\"" + a + "\"")) ) { UseShellExecute = false }); Environment.Exit(0); }
+                var r = await Task.Run(() => u.Run(stop.Token)); if (u.Again) { Process.Start(new ProcessStartInfo(Application.ExecutablePath, string.Join(" ", Environment.GetCommandLineArgs().Skip(1).Where(a => a != "--again").Concat(new[] { "--again" }).Select(a => "\"" + a + "\""))) { UseShellExecute = false }); Environment.Exit(0); }
                 news = u.Now.news ?? ""; k = 1; text = r.StartsWith("offline") ? "No connection. Starting version " + u.Now.version + "." : "Version " + u.Now.version + " is ready. Have fun!"; await Task.Delay(r.StartsWith("up to date") ? 700 : 1500); if (o.Play) u.Start(); Close();
             }
             catch (OperationCanceledException) { }
