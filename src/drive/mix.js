@@ -4,12 +4,12 @@ import { Announcer } from '../fight/announcer.js';
 /** id, name on the slider, what to play when somebody lets go of it (null: nothing short to play). */
 export const KINDS = [
   ['announcer', 'Announcer', null], ['voice', 'Other player\'s voice', null], ['engine', 'Engines', 'start'], ['tires', 'Tires and wind', null], ['doors', 'Horn, doors and switches', 'door'], ['radio', 'Radio and jukebox', null],
-  ['guns', 'Weapons and hits', 'nightjar'], ['game', 'Signals and points', 'lap'], ['arcade', 'Arcade games', 'poolclick'], ['plane', 'Plane, parachute and glider', 'wingopen'], ['steps', 'Jumping, skating, mud and water', 'splosh'], ['diner', 'Diner', 'ding'], ['time', 'Time jumps and fire', 'zap'],
+  ['guns', 'Weapons and hits', 'nightjar'], ['game', 'Signals and points', 'lap'], ['arcade', 'Arcade games and tennis', 'poolclick'], ['plane', 'Plane, parachute and glider', 'wingopen'], ['steps', 'Jumping, skating, mud and water', 'splosh'], ['diner', 'Diner', 'ding'], ['time', 'Time jumps and fire', 'zap'],
 ];
 const LISTS = {
   engine: 'start lift podon podgo', plane: 'hookshot hookhit hookoff reel wingopen wingshut', doors: 'snip slide slideshut door latch tick click wipe motor fold key wrong right horn2 whirr', time: 'jump back zap charge crackle', game: 'beep go lap win lose',
   guns: 'goshawk nightjar lanner boltopen boltshut punch swish stab out in rack case mag dry draw holster boom ping clank tin tink shatter thud crack whiz body hurt fall plant pickup heal', steps: 'skpop skland skpush skcatch skjoint hop land squelch splosh splash crawl wallow suck churn cloth thump',
-  arcade: 'cuehit poolclick poolrail poolsink puck puckwall goalhorn bowlstrike hooprim hoopboard hoopswish hoopthrow hoopscore cabshoot cabboom cabcrash cablines cabland rackset chalk poolbreak puckdrop cheer aww bowlstep bowlspare hoopbounce hoopbuzz hoophot hoopcold streak1 streak2 streak3 streak4 streak5 streak6 cabcoin cabstart cabcount cabgo cabturn cabmove cabdrop cabboost cabrise cabquad cabwave cabpower cabhit cabover stepup clawgo clawshut curtain flash ticket coins rattle locker squeak flushing rustle crunch popping balls',
+  arcade: 'cuehit poolclick poolrail poolsink puck puckwall goalhorn bowlstrike hooprim hoopboard hoopswish hoopthrow hoopscore cabshoot cabboom cabcrash cablines cabland rackset chalk poolbreak puckdrop cheer aww bowlstep bowlspare hoopbounce hoopbuzz hoophot hoopcold streak1 streak2 streak3 streak4 streak5 streak6 cabcoin cabstart cabcount cabgo cabturn cabmove cabdrop cabboost cabrise cabquad cabwave cabpower cabhit cabover stepup clawgo clawshut curtain flash ticket coins rattle locker squeak flushing rustle crunch popping balls tenhit tenslice tenbounce tennet tenfence tenswish',
   diner: 'steam ring needle bell ding till pour fizz mixer sizzle dial gum bite sip slurp clink sit',
 };
 const OF = new Map(Object.entries(LISTS).flatMap(([kind, names]) => names.split(' ').map((n) => [n, kind])));

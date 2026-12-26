@@ -20,7 +20,7 @@ const PAST = ['It is 1955 and gas costs 29 cents a gallon. Fill it up.', 'Everyb
 export class Folk {
   constructor(play) { this.play = play; this.drive = play.drive; this.list = []; this.view = new THREE.Frustum(); this.M = new THREE.Matrix4(); }
   /** Who can be there: the people that neither of the players is. */
-  get free() { const me = this.drive.stage.avatar?.person, they = this.drive.remote ? this.drive.theirWho ?? 'jade' : null; return PEOPLE.map((p) => p.id).filter((id) => id !== me && id !== they); }
+  get free() { const me = this.drive.stage.avatar?.person, they = this.drive.remote ? this.drive.theirWho ?? 'jade' : null; return PEOPLE.map((p) => p.id).filter((id) => id !== me && id !== they && id !== this.drive.tennis?.cpu?.set.person); }
   /** Puts the right people in the right places; called when anything about it changed. */
   async set() {
     const { drive: d } = this, spots = SPOTS[d.world?.era], want = !d.active || !spots || this.play.busy ? [] : this.free.slice(0, spots.barber ? 3 : 2), roles = want.length === 1 ? ['games'] : spots?.barber ? (want.length === 2 ? ['games', 'barber'] : ['shop', 'games', 'barber']) : ['shop', 'games'], key = want.join() + '|' + d.world?.era + '|' + this.play.busy; if (key === this.key) return; this.key = key;

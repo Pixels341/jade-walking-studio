@@ -45,7 +45,7 @@ const drive = new Drive({ stage, walk, settings, toast });
 let avatar = null;
 let trackerReady = null;
 let starting=false, attempt=0, fallback=false, engineMessage='Preparing tracking…', engineError='', cameraError='';
-const title='Jade • Walking Studio 4.1';
+const title='Jade • Walking Studio 4.2';
 const engineOptions=()=>({gpu:settings.gpu&&!fallback,poseModel:activePoseModel(),enable:enabledTasks()});
 function cameraInfo(){
  const current=tracker.stream?.getVideoTracks()?.[0];

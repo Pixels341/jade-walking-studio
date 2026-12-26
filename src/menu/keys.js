@@ -11,6 +11,10 @@ export const KEYS = [
     ['Glider', [['Space', 'In the air: open or close it'], ['W S', 'Down and up'], ['A D', 'Turn'], ['Z', 'Pull yourself along']]],
     ['Parachute', [['E', 'In the air: open it or let go'], ['W S', 'Faster and slower'], ['A D', 'Turn']]],
   ] },
+  { id: 'tennis', name: 'Tennis', parts: [
+    ['On the court', [['E', 'Start a match. In a match, twice: leave'], ['Click', 'Swing. You run by yourself; early or late aims the ball'], ['Space', 'Swing too'], ['Right click', 'Lob'], ['Q', 'Slice'], ['V', 'Change the view']]],
+    ['Serve', [['Click', 'Throw the ball up, then click again to hit it']]],
+  ] },
   { id: 'skate', name: 'Skateboard', parts: [
     ['Riding', [['J', 'Get on or off, anywhere outside'], ['W', 'Push'], ['Shift', 'Push harder'], ['S', 'Brake'], ['A D', 'Turn. In the air: spin'], ['Space', 'Hold to bend your knees, let go to jump']]],
     ['Tricks in the air', [['Q', 'Kickflip'], ['E', 'Shove-it'], ['Q + E', '360 flip'], ['Hold_C', 'Grab the board']]],

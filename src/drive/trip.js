@@ -6,7 +6,7 @@ import { SHOP, clamp } from './map.js';
 const LOOKS = ['North viewpoint', 'Beach viewpoint', 'South viewpoint', 'East viewpoint', 'Farm viewpoint'], num = (v, most) => (Number.isFinite(v) ? clamp(v, -most, most) : 0);
 /** Places with a name, for the list over the map: { name, x, z }. */
 export function places(map) {
-  const W = map.wide, out = [{ name: 'Car park', x: -13, z: -8 }, { name: 'Paint shop', x: SHOP.x + 1, z: SHOP.z - 13 }]; if (!W) return out; if (map.ramps) out.push({ name: map.ramps.name, x: 0, z: map.ramps.z + 1 }); if (map.house) out.push({ name: map.house.name, x: -3, z: map.house.z }); for (const s of map.sites ?? []) out.push({ name: s.name, x: -3, z: s.z }); const h = W.homes[1] ?? W.homes[0];
+  const W = map.wide, out = [{ name: 'Car park', x: -13, z: -8 }, { name: 'Paint shop', x: SHOP.x + 1, z: SHOP.z - 13 }]; if (!W) return out; if (map.tennis) out.push({ name: map.tennis.name, x: 0, z: map.tennis.z }); if (map.ramps) out.push({ name: map.ramps.name, x: 0, z: map.ramps.z + 1 }); if (map.house) out.push({ name: map.house.name, x: -3, z: map.house.z }); for (const s of map.sites ?? []) out.push({ name: s.name, x: -3, z: s.z }); const h = W.homes[1] ?? W.homes[0];
   for (const t of W.towns ?? []) out.push({ name: t.name, x: t.x, z: t.z }); if (h) out.push({ name: 'Village', x: h.x, z: h.z }); if (W.deck) out.push({ name: 'Pier', x: W.deck.x1, z: (W.deck.z0 + W.deck.z1) / 2 }); if (W.light) out.push({ name: 'Lighthouse', x: W.light.x, z: W.light.z }); W.pads.forEach((p, i) => { if (LOOKS[i]) out.push({ name: LOOKS[i], x: p.x, z: p.z }); }); return out;
 }
 /** 95 -> '2 min', 3000 m -> '1.9 mi' */

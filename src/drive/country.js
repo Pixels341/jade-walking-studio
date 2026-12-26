@@ -7,6 +7,7 @@ import { Riviera } from './riviera.js';
 import { HomeView } from '../home/homeview.js';
 import { VenueView } from '../venue/venueview.js';
 import { ParkView } from '../skate/parkview.js';
+import { CourtView } from '../tennis/courtview.js';
 import { AIR, NOISE, grain, groundMaterial, has } from './land.js';
 import { blacktop, canvas } from './canvas.js';
 import { fuse } from './fuse.js';
@@ -37,7 +38,7 @@ export class Country {
     this.soil = soil;
   }
   /** Built piece by piece, see World. */
-  *steps() { yield* this.ground(this.soil); yield* this.roads(); fuse(this.root, (o) => ['Road', 'Shoulder', 'Car park'].includes(o.name)); yield; fuse(this.root, (o) => o.name === 'Hills', { size: 12 }); for (const part of ['sea', 'woods', 'furniture', 'signs', 'lighthouse', 'pier', 'village']) { yield; this[part](); } yield; this.riviera = new Riviera(this); yield* this.riviera.steps(); fuse(this.root, (o) => o.name === 'Shoulder'); yield; yield* new ParkView(this).steps(); yield; this.home = new HomeView(this); yield* this.home.steps(); yield; this.venues = new VenueView(this); yield* this.venues.steps(); }
+  *steps() { yield* this.ground(this.soil); yield* this.roads(); fuse(this.root, (o) => ['Road', 'Shoulder', 'Car park'].includes(o.name)); yield; fuse(this.root, (o) => o.name === 'Hills', { size: 12 }); for (const part of ['sea', 'woods', 'furniture', 'signs', 'lighthouse', 'pier', 'village']) { yield; this[part](); } yield; this.riviera = new Riviera(this); yield* this.riviera.steps(); fuse(this.root, (o) => o.name === 'Shoulder'); yield; yield* new ParkView(this).steps(); yield; yield* new CourtView(this).steps(); yield; this.home = new HomeView(this); yield* this.home.steps(); yield; this.venues = new VenueView(this); yield* this.venues.steps(); }
   add(g, m, name, shadow = true) { const o = flat(new THREE.Mesh(g, m)); o.name = name; o.receiveShadow = shadow; this.root.add(o); return o; }
   solid(x, z, r, top, crown = 0) { const o = this.map.addSolid(x, z, r, top, crown); this.solids.push(o); return o; }
   put(id, items, o = {}) { const s = this.world.nature.land.add(id, items, { root: this.root, name: 'Street things', ...o }); if (s) this.sets.push(s); return items; }
@@ -148,7 +149,7 @@ export class Country {
     if (!has('house0')) return; const { map, wide: W } = this, by = {}; W.homes.forEach((h, i) => { const y = map.terrain(h.x, h.z) + .02, id = 'house' + i % 4; (by[id] ??= []).push({ x: h.x, y, z: h.z, a: h.a, s: 1 }); const c = Math.cos(h.a), s = Math.sin(h.a), at = (x, z) => [h.x + x * c + z * s, h.z - x * s + z * c], block = (w, d, x, z) => { for (let a = -w / 2 + 1; a <= w / 2 - .9; a += 1.4) for (let b = -d / 2 + 1; b <= d / 2 - .9; b += 1.4) if (Math.abs(a) > w / 2 - 2 || Math.abs(b) > d / 2 - 2) this.solid(...at(x + a, z + b), 1, y + 5.6); }; block(9, i % 2 ? 7 : 9.2, 0, i % 2 ? 0 : 1.1); const [mx, mz] = at(2.6, 9.4); if (map.roadDistance(mx, mz) > 6.4) { (by.mailbox ??= []).push({ x: mx, y: map.height(mx, mz), z: mz, a: h.a, s: 1 }); this.solid(mx, mz, .12, y + 1.2); } });
     for (const [id, list] of Object.entries(by)) if (has(id)) this.put(id, list, { reach: id === 'mailbox' ? 'small' : [55, 1e9, 1e9], name: 'Houses' });
   }
-  night(n) { this.dark = n; this.riviera?.night(n); this.venues?.night(n); this.ink.uniforms.power.value = n * .30; this.beam.visible = n > .05; this.lamp.material.color.setRGB(1, .95, .8).multiplyScalar(mix(.7, 3, n)); }
+  night(n) { this.dark = n; this.riviera?.night(n); this.venues?.night(n); this.tennis?.night(n); this.ink.uniforms.power.value = n * .30; this.beam.visible = n > .05; this.lamp.material.color.setRGB(1, .95, .8).multiplyScalar(mix(.7, 3, n)); }
   update(dt, camera) { if (camera && this.root.visible) { this.riviera?.update(camera.position); this.home?.update(dt, camera.position); this.venues?.update(dt, camera.position); } if (this.root.visible && this.beam.visible) this.beam.rotation.y += dt * .62; }
 }
 function merge(list) { let n = 0; for (const g of list) n += (g.index ? g.toNonIndexed() : g).attributes.position.count; const out = new THREE.BufferGeometry(), names = Object.keys(list[0].attributes); for (const k of names) { const s = list[0].attributes[k].itemSize, a = new Float32Array(n * s); let at = 0; for (const g0 of list) { const g = g0.index ? g0.toNonIndexed() : g0; a.set(g.attributes[k].array, at); at += g.attributes[k].array.length; } out.setAttribute(k, new THREE.BufferAttribute(a, s)); } out.computeBoundingSphere(); return out; }

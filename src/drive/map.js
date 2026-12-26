@@ -3,6 +3,7 @@
 import { CatmullRomCurve3, Vector3 } from 'three';
 import { Mud } from './mud.js';
 import { Park } from '../skate/park.js';
+import { Court } from '../tennis/court.js';
 import { Plot } from '../home/plot.js';
 import { Lot, SITES } from '../venue/lot.js';
 import { Wide } from './wide.js';
@@ -62,9 +63,9 @@ export class DriveMap {
     }
     this.mud = new Mud(this);
     this.solids = []; this.cells = new Map(); this.shop = true; /** pavements of the time you are in: x0 x1 z0 z1 */ this.slabs = [];
-    /** Today's land reaches much further; the other times end at the hills round the valley. */ this.ramps = new Park(); /** the brick house, today only: home while it stands there */ this.house = new Plot(); /** the arcade and the barber shop */ this.sites = SITES.map((s) => new Lot(s)); this.land = new Wide(this); this.today(true);
+    /** Today's land reaches much further; the other times end at the hills round the valley. */ this.ramps = new Park(); /** the tennis court, today only: court while it is there */ this.tennis = new Court(); /** the brick house, today only: home while it stands there */ this.house = new Plot(); /** the arcade and the barber shop */ this.sites = SITES.map((s) => new Lot(s)); this.land = new Wide(this); this.today(true);
   }
-  today(on) { this.wide = on ? this.land : null; /** the skate park, today only */ this.park = on ? this.ramps : null; this.home = on ? this.house : null; /** every building of today that people can walk into */ this.homes = on ? [this.house, ...this.sites] : []; this.mud.more(on ? this.land.pits : null); }
+  today(on) { this.wide = on ? this.land : null; /** the skate park, today only */ this.park = on ? this.ramps : null; this.court = on ? this.tennis : null; this.home = on ? this.house : null; /** every building of today that people can walk into */ this.homes = on ? [this.house, ...this.sites] : []; this.mud.more(on ? this.land.pits : null); }
   sample(grid, x, z) {
     const N = this.N, u = clamp((x - this.x0) / CELL, 0, N - 1.001), v = clamp((z - this.z0) / CELL, 0, N - 1.001), i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * N + i;
     return mix(mix(grid[k], grid[k + 1], a), mix(grid[k + N], grid[k + N + 1], a), b);
@@ -73,7 +74,7 @@ export class DriveMap {
   /** The same without the trails, which are only earth. */
   asphalt(x, z) { const d = this.sample(this.dist, x, z); return this.wide ? Math.min(d, this.wide.distance(x, z, true)) : d; }
   terrain(x, z) { return this.wide ? this.wide.terrain(x, z) : this.sample(this.high, x, z); }
-  paved(x, z) { const P = this.park; for (const H of this.homes) if (H.near(x, z) && H.rise(x, z) !== null) return 1; if (P && x < 40 && z < -50 && (P.inside(x, z) || P.apron(x, z))) return 1; for (const s of this.slabs) if (x > s[0] && x < s[1] && z > s[2] && z < s[3]) return 1; return Math.max(1 - smooth(ROAD_HALF, ROAD_HALF + 1.2, this.asphalt(x, z)), 1 - smooth(0, .8, this.shop ? lotDistance(x, z) : inLot(x, z))); }
+  paved(x, z) { const P = this.park; for (const H of this.homes) if (H.near(x, z) && H.rise(x, z) !== null) return 1; if (P && x < 40 && z < -50 && (P.inside(x, z) || P.apron(x, z))) return 1; if (this.court && x < 27 && x > 3 && z > -14 && z < 23 && (this.court.inside(x, z) || this.court.apron(x, z))) return 1; for (const s of this.slabs) if (x > s[0] && x < s[1] && z > s[2] && z < s[3]) return 1; return Math.max(1 - smooth(ROAD_HALF, ROAD_HALF + 1.2, this.asphalt(x, z)), 1 - smooth(0, .8, this.shop ? lotDistance(x, z) : inLot(x, z))); }
   /** Height of the roof over a point, or 0 in the open. shop: true in the times when the paint shop stands. */
   roofed(x, z) { for (const H of this.homes) { const h = H.roofed(x, z); if (h) return h; } return this.shop && Math.abs(x - SHOP.x) < SHOP.half[0] + .1 && Math.abs(z - SHOP.z) < SHOP.half[1] + .1 ? SHOP.roof : 0; }
   /** Height of the surface you drive or stand on. */
@@ -87,7 +88,7 @@ export class DriveMap {
   /** Short grass round the houses. */
   mown(x, z) { return !this.course && this.homes.some((H) => H.mown(x, z)); }
   /** 0 to 1: how muddy a place is. */
-  muddy(x, z) { return this.park?.inside(x, z, .3) ? 0 : this.mud.at(x, z); }
+  muddy(x, z) { return this.park?.inside(x, z, .3) || this.court?.inside(x, z, .3) ? 0 : this.mud.at(x, z); }
   lotDistance(x, z) { return lotDistance(x, z); }
   /** Water and the edge of the world cannot be driven into. */
   blocked(x, z) { return this.beyond(x, z) > 0; }

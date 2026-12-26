@@ -93,6 +93,12 @@ export class Sound {
     if (name === 'poolrail') { tone('sine', 150, 82, .09, .65); puff('lowpass', 480, .8, .08, .75); }
     if (name === 'poolsink') { tone('sine', 170, 90, .09, .5); puff('lowpass', 700, .8, .09, .8); for (let i = 0; i < 5; i++) { tone('triangle', 240 - i * 14, 150, .045, .22 - i * .03, .12 + i * .075); puff('bandpass', 620, 1.6, .05, .34 - i * .05, .12 + i * .075); } }
     if (name === 'puck') { const k = .95 + Math.random() * .1; tone('triangle', 980 * k, 620, .030, .60); puff('bandpass', 2300, 1.6, .020, .9); tone('sine', 330, 190, .05, .30); }
+    if (name === 'tenhit') { const k = .95 + Math.random() * .1; tone('sine', 420 * k, 205, .075, .95); tone('triangle', 910 * k, 520, .030, .50); puff('bandpass', 1900 * k, 1.1, .022, .95); puff('lowpass', 420, .8, .060, .60); tone('sine', 1480 * k, 1390, .10, .06); }
+    if (name === 'tenslice') { const k = .95 + Math.random() * .1; tone('sine', 350 * k, 190, .055, .60); puff('bandpass', 2700, .8, .075, .50); puff('bandpass', 1300, 1.2, .020, .60); }
+    if (name === 'tenbounce') { const k = .94 + Math.random() * .12; tone('sine', 205 * k, 118, .060, .80); puff('lowpass', 900, .8, .032, .75); tone('triangle', 520 * k, 300, .018, .28); }
+    if (name === 'tennet') { puff('bandpass', 640, .8, .13, .75); puff('lowpass', 260, .8, .16, .7); puff('bandpass', 2300, 1.4, .05, .22, .015); }
+    if (name === 'tenfence') { for (const [f, at, l] of [[2150, 0, .22], [3120, .012, .16], [1640, .04, .13], [2680, .085, .08]]) tone('triangle', f * (.96 + Math.random() * .08), f * .93, .20, l, at); puff('bandpass', 1700, .9, .14, .6); tone('sine', 120, 70, .08, .4); }
+    if (name === 'tenswish') { puff('bandpass', 900, .7, .16, .55); puff('bandpass', 2100, .9, .10, .25, .03); }
     if (name === 'puckwall') { tone('triangle', 640, 380, .035, .40); puff('bandpass', 1300, 1.4, .030, .8); }
     if (name === 'goalhorn') { puff('bandpass', 700, 1, .10, .8); for (const [f, at] of [[523, .06], [659, .18], [784, .30], [1046, .42]]) { tone('square', f, f, .16, .075, at); tone('triangle', f * 2, f * 2, .14, .05, at); } }
     if (name === 'bowlstrike') { [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => { tone('square', f, f, .15, .06, i * .075); tone('triangle', f, f, .22, .09, i * .075); }); puff('highpass', 3200, .6, .7, .16, .4); }

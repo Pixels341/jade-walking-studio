@@ -1,6 +1,6 @@
 // Two-player link. The computers talk directly to each other (WebRTC). A public PeerJS server is used
 // only to introduce them: the host waits there under a 4-digit code, and both sides leave it once joined.
-const CLOUD = 'wss://0.peerjs.com/peerjs', PREFIX = 'jade-drive-1-', VERSION = 19;
+const CLOUD = 'wss://0.peerjs.com/peerjs', PREFIX = 'jade-drive-1-', VERSION = 20;
 /** The longest message that is taken from the other side. */
 export const LONGEST = 6000;
 const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];

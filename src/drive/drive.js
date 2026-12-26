@@ -51,6 +51,7 @@ import { overlays } from '../api/overlay.js';
 import { full } from '../menu/full.js';
 import { AWAY, MPH, TimeFx, sparkLevel } from './timejump.js';
 import { Skate } from '../skate/skate.js';
+import { Tennis } from '../tennis/tennis.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), Y = V(0, 1, 0), HIP = V(), smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const near = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -71,7 +72,7 @@ export class Drive {
     Object.assign(this, { stage, walk, settings, toast, onChange, state: 'off', view: 'follow', keys: new Set(), snap: false, time: 0, blend: 1, night: 0, dark: false, running: false, two: 'none', sound: new Sound(), guest: false, coat: null, theirs: null, shift: 0, theirShift: 0, paints: loadPaints(), sources: {}, sw: { head: false, left: false, right: false } });
     try { this.model = carById(localStorage.getItem('jade-drive-car')).id; } catch { this.model = CARS[0].id; }
     this.hair = new Hair(() => this.stage.avatar?.vrm.springBoneManager, walk.root);
-    this.visit = new Visit(this); this.buildPanel(); this.garage = new Garage(this); this.atlas = new Atlas(this); this.trip = new Trip(this); this.air = new Air(this); this.skate = new Skate(this); this.talk = new Talk(this); this.mixer = new Mixer(this, document.getElementById('mixer')); this.bindKeys(); this.cabin = new Cabin(this); this.over = new Shoulder({ stage, walk, drive: this }); this.over.changed = () => this.refresh(); stage.over = this.over; this.armed = new Armed(this); this.armed.extras.push({ cast: (from, dir, take) => this.air.traffic.cast(from, dir, take) }); this.use = new Use(this); this.gates = new Gates(this); this.stay = new Stay(this); /** what you are busy with on a seat or at a game, see venue/ */ this.act = null; this.venues = new Venues(this); this.play = new Play(this); this.menu = new SideMenu(this); this.refresh();
+    this.visit = new Visit(this); this.buildPanel(); this.garage = new Garage(this); this.atlas = new Atlas(this); this.trip = new Trip(this); this.air = new Air(this); this.skate = new Skate(this); this.tennis = new Tennis(this); this.talk = new Talk(this); this.mixer = new Mixer(this, document.getElementById('mixer')); this.bindKeys(); this.cabin = new Cabin(this); this.over = new Shoulder({ stage, walk, drive: this }); this.over.changed = () => this.refresh(); stage.over = this.over; this.armed = new Armed(this); this.armed.extras.push({ cast: (from, dir, take) => this.air.traffic.cast(from, dir, take) }); this.use = new Use(this); this.gates = new Gates(this); this.stay = new Stay(this); /** what you are busy with on a seat or at a game, see venue/ */ this.act = null; this.venues = new Venues(this); this.play = new Play(this); this.menu = new SideMenu(this); this.refresh();
   }
   get active() { return this.state !== 'off'; }
   /** The name of the person you are. */
@@ -319,7 +320,7 @@ export class Drive {
       else if (this.otherTime !== was || this.otherTime) { this.toast(this.otherTime ? `${this.other} is now in ${inWords(today() + this.theirShift)}.` : `${this.other} is in your time again.`, 'info', 6000); if (!this.apart) { this.visit.greet(); this.stay.greet(); this.venues.greet(); } } this.refresh();
     }
     else if (m.t === 'track' && typeof m.on === 'boolean') { this.theirTrack = m.on; this.refresh(); } else if (this.armed.heardFrom(m) || this.play.heard(m)) return; else if (m.t === 'diner') this.visit.heard(m); else if (m.t === 'home') this.stay.heard(m); else if (m.t === 'venue') this.venues.heard(m); else if (this.garage.heard(m)) return;
-    else if (['press', 'cabin', 'call', 'jump', 'door'].includes(m.t)) this.cabin.heard(m); else if (m.t === 'trip') this.trip.heard(m); else if (m.t === 'gates') this.gates.heard(m); else if (m.t === 'air') this.air.heard(m); else if (m.t === 'skate') this.skate.heard(m);
+    else if (['press', 'cabin', 'call', 'jump', 'door'].includes(m.t)) this.cabin.heard(m); else if (m.t === 'trip') this.trip.heard(m); else if (m.t === 'gates') this.gates.heard(m); else if (m.t === 'air') this.air.heard(m); else if (m.t === 'skate') this.skate.heard(m); else if (m.t === 'tennis') this.tennis.heard(m);
     else if (m.t === 'paint') { const c = readCoats(m.c); if (c) { this.theirs = c; this.remote?.paint(c); } }
     else if (m.t === 'who' && personById(m.p)) { const hair = this.theirHair = readHair(m.h), outfit = this.theirOutfit = readOutfit(m.p, m.o), prints = this.theirPrints = readPrints(m.s); for (const id of this.garage.other.missing(prints.map((p) => p.id))) this.net?.tellOther({ t: 'need', id }); if (this.theirWho === m.p) { this.remote?.comb(hair); this.remote?.clothe(outfit); this.remote?.print(prints, this.garage.other); return; } this.theirWho = m.p; if (this.active) this.play.place(); const r = this.remote; if (r) loadPerson(m.p).then((a) => { if (this.remote === r && this.theirWho === m.p) { r.print(this.theirPrints, this.garage.other); r.be(a, this.theirHair, this.theirOutfit); } }).catch((e) => console.error(e)); }
     else if (m.t === 'wash') { if (m.only !== 'car') this.remote?.dirt?.wash(); if (m.only !== 'me') this.remote?.view.mire?.wash(); } else if (m.t === 'spawn') this.spawner?.heard(m);
@@ -422,7 +423,7 @@ export class Drive {
     if (!this.active || this.loading) return; this.loading = true; this.fade.classList.add('on'); await new Promise((r) => setTimeout(r, 260)); this.leaveNow(); this.loading = false; this.refresh(); this.fade.classList.remove('on');
   }
   leaveNow() {
-    this.act?.leave(true); this.skate.clear(); this.state = 'off'; this.play.leave(); this.armed.calmDown(); this.garage.quit(); if (this.car) this.car.gone = this.car.was = false; this.net?.end(); this.follow = null; this.passenger = false; this.shift = 0; if (this.world && this.world.era !== 'now') { this.world.go('now', today(), today()); this.visit.moved(null); this.garage.moved(); this.fx.clear(); } if (this.own) this.tellClock(); this.guest = this.waiting = false; this.then = null; this.hair.ride(false); this.state = 'off'; this.leaving = this.engineOff = false; this.running = false; this.lookX = this.lookY = 0; this.sound.sleep(); this.sw.left = this.sw.right = false; this.blend = 1; this.old = null; this.snap = true; this.walk.auto = null; this.walk.face = null; this.walk.space = undefined; this.walk.root.rotation.set(0, 0, 0); this.walk.reset();
+    this.act?.leave(true); this.skate.clear(); this.tennis.clear(); this.state = 'off'; this.play.leave(); this.armed.calmDown(); this.garage.quit(); if (this.car) this.car.gone = this.car.was = false; this.net?.end(); this.follow = null; this.passenger = false; this.shift = 0; if (this.world && this.world.era !== 'now') { this.world.go('now', today(), today()); this.visit.moved(null); this.garage.moved(); this.fx.clear(); } if (this.own) this.tellClock(); this.guest = this.waiting = false; this.then = null; this.hair.ride(false); this.state = 'off'; this.leaving = this.engineOff = false; this.running = false; this.lookX = this.lookY = 0; this.sound.sleep(); this.sw.left = this.sw.right = false; this.blend = 1; this.old = null; this.snap = true; this.walk.auto = null; this.walk.face = null; this.walk.space = undefined; this.walk.root.rotation.set(0, 0, 0); this.walk.reset();
     if (this.world) this.world.root.visible = this.carRoot.visible = this.own.puffs.points.visible = false; this.own?.dark();
     headless(this.stage.avatar, false); this.inside = false;
     this.stage.setOutdoor(null); this.stage.applySettings(this.settings); this.over.set(0, true); this.stage.frame('full', this.stage.avatar); this.resetHair(); this.refresh();
@@ -592,7 +593,7 @@ export class Drive {
     const me = this.stage.avatar; if (me && ['foot', 'walkTo'].includes(this.state) && !this.visit.inside) prints.person('me', (n) => me.vrm.humanoid.getNormalizedBoneNode(n), 1, dt); const r = this.remote; if (r?.group.visible && r.body.scene.visible && !r.flags.riding) prints.person('other', (n) => r.limb(n)?.node, 1, dt); for (const b of this.play.bodies?.() ?? []) prints.person(b, (n) => b.nodes.get(n), b.size, dt);
   }
   after(dt) {
-    this.atlas.update(dt); this.air.after(dt); this.skate.after(dt); this.air.again(dt);
+    this.atlas.update(dt); this.air.after(dt); this.skate.after(dt); this.tennis.after(dt); this.air.again(dt);
     this.tracks(dt); this.share(dt); this.armed.after(dt); this.play.update(dt); this.use.tick(dt);
     if (this.pending) { this.pending = false; this.standUp(); }
     if (this.hairReset > 0 && !--this.hairReset) { this.hair.reset(); }

@@ -50,6 +50,7 @@ export class Wide {
     for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) if (close.best[k] < REACH * REACH) this.core[k] = mix(map.high[k], shape(map.high[k], close, k), smooth(5.8, 19, map.dist[k]) * smooth(0, 9, map.lotDistance(map.x0 + i * 3, map.z0 + j * 3)));
     for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) { if ((i === 0 || i === N - 1) && j % 2) this.core[k] = (this.core[k - N] + this.core[k + N]) / 2; if ((j === 0 || j === N - 1) && i % 2) this.core[k] = (this.core[k - 1] + this.core[k + 1]) / 2; }
     // the skate park needs level ground
+    if (map.tennis) for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) { const d = map.tennis.far(map.x0 + i * 3, map.z0 + j * 3); if (d < 8) this.core[k] = mix(map.tennis.y, this.core[k], Math.max(smooth(3.1, 8, d), 1 - smooth(5.4, 7.7, map.dist[k]))); }
     if (map.ramps) for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) { const x = map.x0 + i * 3, z = map.z0 + j * 3, d = map.ramps.far(x, z); if (d < 18) this.core[k] = mix(map.ramps.y, this.core[k], Math.max(smooth(3.4, 18, d), 1 - smooth(6, 9.5, map.dist[k]))); }
     // and so does the yard of the brick house across the road
     if (map.house) for (let j = 0, k = 0; j < N; j++) for (let i = 0; i < N; i++, k++) { const d = map.house.far(map.x0 + i * 3, map.z0 + j * 3); if (d < 20) this.core[k] = mix(map.house.y, this.core[k], Math.max(smooth(3.1, 20, d), 1 - smooth(5.4, 7.7, map.dist[k]))); }

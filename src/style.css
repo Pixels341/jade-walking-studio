@@ -949,3 +949,15 @@ body:has(#arcade:not(.hidden):not(.high)) #toasts { bottom:168px }
 @keyframes strip-out { from { transform: translateY(-140%); } }
 body::after { content: ''; position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .45s ease-out; z-index: 25; }
 body.arcade-flash::after { opacity: .92; transition: none; }
+
+/* tennis: score, what to do, how high the thrown ball is */
+#tennis { position:fixed; left:18px; top:18px; min-width:236px; max-width:min(330px, calc(100vw - 32px)); padding:11px 14px 10px; background:rgba(12,24,28,.84); border:1px solid rgba(214,238,60,.32); border-radius:14px; z-index:26; color:#eaf0ea; pointer-events:none }
+#tennis.hidden, .ui-hidden #tennis { display:none }
+#tennis table { width:100%; border-collapse:collapse; font-size:17px; font-weight:650 }
+#tennis td { padding:3px 0 } #tennis td:nth-child(2) { width:38px; text-align:center; color:#fff } #tennis td:nth-child(3) { width:44px; text-align:right; color:#d6ee3c; font-weight:800; font-size:19px }
+#tennis td:first-child::before { content:''; display:inline-block; width:9px; height:9px; margin-right:9px; border-radius:50%; background:transparent } #tennis .serves td:first-child::before { background:#d6ee3c }
+#tennis .note { margin:7px 0 0; min-height:19px; font-size:14px; font-weight:600; color:#ffe27a }
+#tennis .meter { position:relative; height:12px; margin:7px 0 2px; border-radius:6px; background:rgba(255,255,255,.14); overflow:hidden }
+#tennis .meter i { position:absolute; left:0; top:0; bottom:0; background:#7fc4ff } #tennis .meter b { position:absolute; top:0; bottom:0; background:rgba(214,238,60,.55); border:solid #fff; border-width:0 2px }
+#tennis .keys { display:flex; flex-wrap:wrap; column-gap:12px; margin:7px 0 0; font-size:12.5px; line-height:1.95; color:#b9c8c2 } #tennis .keys span { white-space:nowrap }
+#tennis kbd { padding:1px 6px; margin-right:3px; border-radius:5px; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.22); font:600 11.5px inherit; color:#fff }
