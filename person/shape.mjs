@@ -1,0 +1,8 @@
+// node person/shape.mjs model.glb raw out.png yaw roll x y z mm px  : grey clay picture lit by the relief picture, to judge what shape it holds
+import fs from 'node:fs';import {Vector3 as V} from 'three';import {load} from './source.mjs';import {encode} from './glb.mjs';import {frame} from './shot.mjs';
+const [,,file,raw,out,yaw,roll,x,y,z,mm,px=900,flat]=process.argv,M=load(file,raw),f=frame(+yaw,+roll),c=new V(+x,+y,+z),n=+px,S=n/mm*1000,Z=new Float32Array(n*n).fill(-9),im=new Uint8Array(n*n*3).fill(60),T=M.normal,L=new V(-.5,.55,.67).normalize();
+const at=i=>{const a=new V(M.P[3*i],M.P[3*i+1],M.P[3*i+2]).sub(c);return [n/2+a.dot(f.u)*S,n/2-a.dot(f.v)*S,a.dot(f.w)]};
+for(let k=0;k<M.I.length;k+=3){const t=[M.I[k],M.I[k+1],M.I[k+2]],p=t.map(at),D=(p[1][0]-p[0][0])*(p[2][1]-p[0][1])-(p[2][0]-p[0][0])*(p[1][1]-p[0][1]);if(!D)continue;const x0=Math.max(0,Math.ceil(Math.min(p[0][0],p[1][0],p[2][0]))),x1=Math.min(n-1,Math.max(p[0][0],p[1][0],p[2][0])),y0=Math.max(0,Math.ceil(Math.min(p[0][1],p[1][1],p[2][1]))),y1=Math.min(n-1,Math.max(p[0][1],p[1][1],p[2][1]));if(x0>x1||y0>y1)continue;
+ const {g,b}=M.tangents(t);
+ for(let Y=y0;Y<=y1;Y++)for(let X=x0;X<=x1;X++){const r=((X-p[0][0])*(p[2][1]-p[0][1])-(Y-p[0][1])*(p[2][0]-p[0][0]))/D,s=((p[1][0]-p[0][0])*(Y-p[0][1])-(p[1][1]-p[0][1])*(X-p[0][0]))/D,q=1-r-s;if(q<0||r<0||s<0)continue;const d=q*p[0][2]+r*p[1][2]+s*p[2][2],o=Y*n+X;if(d<Z[o])continue;Z[o]=d;const N=M.relief(t,[q,r,s],g,b,flat),l=.12+.8*Math.max(0,N.dot(f.u)*L.x+N.dot(f.v)*L.y+N.dot(f.w)*L.z);im.fill(Math.min(255,255*Math.pow(l,.45)),3*o,3*o+3)}}
+fs.writeFileSync(out,encode({w:n,h:n,ch:3,px:im}));console.log(out);

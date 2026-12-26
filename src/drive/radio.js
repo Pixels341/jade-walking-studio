@@ -1,0 +1,37 @@
+// The car radio and the fan. Every station is composed here in code as it plays: no recordings.
+import { clamp } from './map.js';
+
+const hz = (n) => 440 * 2 ** ((n - 69) / 12);
+export const dice = (k) => { const x = Math.sin(k * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
+const MIN = [0, 3, 7], MAJ = [0, 4, 7], M7 = [0, 4, 7, 11], m7 = [0, 3, 7, 10], D7 = [0, 4, 7, 10], PENTA = [0, 3, 5, 7, 10], SWEET = [0, 2, 4, 7, 9];
+export const at = (list, i) => list[((i % list.length) + list.length) % list.length];
+// each station: beats per minute, swing, and what sounds on every sixteenth note
+const PLAY = [
+  { bpm: 104, step(b, i, t, o) { const [r, c] = at([[45, MIN], [41, MAJ], [48, MAJ], [43, MAJ]], b); if (i % 2 === 0) o.note('sawtooth', r - 12, t, .16, .20, 420); o.note('square', r + 24 + at(c, i) + (i % 8 > 5 ? 12 : 0), t, .11, .035, 2600); if (!i) for (const n of c) o.note('sawtooth', r + 12 + n, t, 2.2, .035, 900, .3); if (i % 8 === 0) o.kick(t); if (i % 8 === 4) o.snare(t, .5); if (i % 4 === 2) o.hat(t, .10); if (b % 8 > 3 && i % 4 === 0 && dice(b % 4 * 16 + i) > .35) o.note('triangle', 69 + at(PENTA, Math.floor(dice(b % 4 * 9 + i) * 7)), t, .42, .10, 3000); } },
+  { bpm: 76, swing: .16, step(b, i, t, o) { const [r, c] = at([[50, m7], [43, D7], [48, M7], [45, m7]], b); if (i === 0 || i === 10) c.forEach((n, k) => o.note('triangle', r + 12 + n, t + k * .012, i ? .7 : 1.4, .075, 1500)); if (i === 0 || i === 7) o.note('sine', r - 12, t, .5, .30, 500); if (i === 0 || i === 7 || i === 10) o.kick(t, .7); if (i === 4 || i === 12) o.snare(t, .30); if (i % 2 === 0) o.hat(t, .05 + .03 * dice(i)); if (i % 2 === 0 && dice(b % 8 * 16 + i) > .68) o.note('sine', 72 + at(SWEET, Math.floor(dice(b % 8 * 5 + i) * 6)), t, .6, .09, 2500); } },
+  { bpm: 146, step(b, i, t, o) { const r = at([40, 40, 45, 40, 47, 45, 40, 47], b); if (i % 2 === 0) { const x = i % 8 === 6 ? 2 : 0; for (const n of [0, 7 + x, 12]) o.note('sawtooth', r + 12 + n, t, .15, .055, 1500, .004); o.note('triangle', r, t, .16, .26, 700); } if (i === 0 || i === 6 || i === 8) o.kick(t); if (i === 4 || i === 12) o.snare(t, .6); if (i % 2 === 0) o.hat(t, .09); if (b % 8 > 3 && i % 2 === 0 && dice(b % 4 * 16 + i + 3) > .42) o.note('sawtooth', 64 + at(PENTA, Math.floor(dice(b % 4 * 7 + i) * 9)) + (dice(b * 3 + i) > .7 ? 12 : 0), t, .22, .055, 2300); } },
+  { bpm: 66, step(b, i, t, o) { const [r, c] = at([[53, M7], [48, MAJ], [55, MAJ], [57, m7]], b); if (i % 2 === 0) o.keys(r + at(c, i / 2) + 12 * Math.floor(i / 2 / c.length), t, 1.9, .16); if (!i) o.keys(r - 12, t, 2.8, .22); if (i % 4 === 0 && dice(b % 8 * 16 + i + 7) > .45) o.keys(72 + at(SWEET, Math.floor(dice(b % 8 * 3 + i) * 8)), t + .01, 2.2, .20); } },
+  { bpm: 126, step(b, i, t, o) { const [r, c] = at([[41, MIN], [41, MIN], [37, MAJ], [44, MAJ]], b); if (i % 4 === 0) o.kick(t, 1.1); if (i % 4 === 2) { o.note('sawtooth', r, t, .16, .24, 520); o.hat(t, .14); } if (i % 8 === 4) o.snare(t, .38); if ([3, 6, 11, 14].includes(i)) for (const n of c) o.note('sawtooth', r + 24 + n, t, .12, .045, 2400); if (b % 8 > 3) o.note('square', r + 36 + at(c, i * 3), t, .07, .022, 3400); } },
+  { bpm: 116, swing: .30, step(b, i, t, o) { const [r, c] = at([[38, m7], [43, D7], [36, M7], [45, D7]], b); if (i % 4 === 0) o.note('triangle', r + (i === 12 ? at([[43], [36], [45], [38]], b)[0] - r + 1 : at(c, i / 4)), t, .42, .34, 620); if (i % 4 === 0 || i === 6 || i === 14) o.hat(t, i % 8 === 4 ? .10 : .055, .12); if (dice(b * 16 + i) > .86) c.slice(1).forEach((n) => o.note('triangle', r + 24 + n, t, .24, .06, 1700)); if (b % 8 > 1 && i % 2 === 0 && dice(b % 16 * 16 + i + 5) > .5) o.note('sine', 67 + at([0, 2, 3, 5, 7, 9, 10], Math.floor(dice(b % 16 * 7 + i) * 9)), t, .26, .13, 2600); } },
+];
+
+export class Radio {
+  constructor(sound) {
+    const c = sound.ctx; this.sound = sound; this.out = c.createGain(); this.out.gain.value = 0; const low = c.createBiquadFilter(), top = c.createBiquadFilter(); low.type = 'highpass'; low.frequency.value = 75; top.type = 'lowpass'; top.frequency.value = 7800; this.bus = c.createGain(); this.bus.connect(low).connect(top).connect(this.out).connect(sound.way('radio')); this.air = sound.hiss('lowpass', 520, .4, sound.way('doors')); this.station = -1;
+  }
+  /** state of the car she sits in, or null when she is not in one */
+  update(s) {
+    const c = this.sound.ctx, t = c.currentTime, on = s?.radio && s.volume > 0; this.out.gain.setTargetAtTime(on ? .62 * s.volume ** 1.4 : 0, t, .05); this.air.g.gain.setTargetAtTime(s ? .055 * (s.def ? 5 : s.fan) / 3 : 0, t, .15); if (!on) { this.station = -1; return; }
+    if (this.station !== s.station) { if (this.live) { const old = this.live; old.gain.setTargetAtTime(0, t, .03); setTimeout(() => old.disconnect(), 400); } this.live = c.createGain(); this.live.connect(this.bus); this.hush(t); this.station = s.station; this.step = 0; this.next = t + .22; }
+    const p = PLAY[this.station], beat = 15 / p.bpm; if (this.next < t - .5) this.next = t + .05; while (this.next < t + .16) { const i = this.step % 16; p.step(Math.floor(this.step / 16), i, this.next + (i % 2 ? beat * (p.swing ?? 0) : 0), this); this.step++; this.next += beat; }
+  }
+  /** The short hiss between two stations. */
+  hush(t) { const c = this.sound.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = this.sound.noise; g.gain.setValueAtTime(.16, t); g.gain.exponentialRampToValueAtTime(.001, t + .22); s.connect(g).connect(this.live); s.start(t, Math.random(), .25); this.sound.tidy(s, [g]); }
+  note(type, n, t, len, level, cut, rise = .006) { const c = this.sound.ctx, o = c.createOscillator(), g = c.createGain(), f = c.createBiquadFilter(); o.type = type; o.frequency.value = hz(n); f.type = 'lowpass'; f.frequency.value = cut; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level, t + rise); g.gain.setTargetAtTime(0, t + len * .55, len * .18); o.connect(f).connect(g).connect(this.live); o.start(t); o.stop(t + len * 1.6 + .05); this.sound.tidy(o, [f, g]); }
+  keys(n, t, len, level) { const c = this.sound.ctx; [[1, 1], [2, .34], [3, .13], [4.02, .05]].forEach(([k, a]) => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = hz(n) * k; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(level * a, t + .004); g.gain.exponentialRampToValueAtTime(.0004, t + len / (1 + .5 * k)); o.connect(g).connect(this.live); o.start(t); o.stop(t + len); this.sound.tidy(o, [g]); }); }
+  kick(t, a = 1) { const c = this.sound.ctx, o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(145, t); o.frequency.exponentialRampToValueAtTime(46, t + .11); g.gain.setValueAtTime(.5 * a, t); g.gain.exponentialRampToValueAtTime(.001, t + .24); o.connect(g).connect(this.live); o.start(t); o.stop(t + .26); this.sound.tidy(o, [g]); }
+  burst(t, f, q, len, a) { const c = this.sound.ctx, s = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); s.buffer = this.sound.noise; b.type = 'bandpass'; b.frequency.value = f; b.Q.value = q; g.gain.setValueAtTime(a, t); g.gain.exponentialRampToValueAtTime(.0008, t + len); s.connect(b).connect(g).connect(this.live); s.start(t, dice(t * 31) * 1.5, len + .02); this.sound.tidy(s, [b, g]); }
+  snare(t, a = .5) { this.burst(t, 1900, .7, .16, a); this.note('triangle', 53, t, .08, a * .3, 900); }
+  hat(t, a = .1, len = .04) { this.burst(t, 6800, 1.1, len, a * 1.6); }
+}
+export const loud = (v, by) => clamp(Math.round((v + by) * 10) / 10, 0, 1);

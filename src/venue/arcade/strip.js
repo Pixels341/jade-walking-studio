@@ -1,0 +1,7 @@
+// The strip of four pictures from the photo booth: on the screen, and as a file to keep.
+import { FONT } from './hall.js';
+/** pictures: four canvases. Gives the box it is shown in. */
+export function strip(pictures, drive) {
+  const W = 540, P = 480, H = 360, top = 30, gap = 22, c = document.createElement('canvas'); c.width = W; c.height = top + 4 * (H + gap) + 110; const g = c.getContext('2d'); g.fillStyle = '#fbf8f2'; g.fillRect(0, 0, W, c.height); pictures.forEach((q, i) => g.drawImage(q, (W - P) / 2, top + i * (H + gap), P, H)); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#e0257f'; g.font = `italic 900 54px ${FONT}`; g.fillText('Neon Alley', W / 2, c.height - 66); g.fillStyle = '#6a6478'; g.font = `600 24px ${FONT}`; g.fillText(new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }), W / 2, c.height - 26);
+  const box = document.createElement('div'); box.id = 'photo-strip'; box.className = 'ui'; const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Save the pictures'; b.onclick = () => c.toBlob((blob) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'Neon-Alley-pictures.png'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }); const s = document.createElement('small'); s.textContent = 'Press ` to free the mouse.'; box.append(c, b, s); document.body.append(box); drive.over?.drop?.(); return box;
+}

@@ -1,0 +1,8 @@
+// node people/lite.mjs original.vrm light.glb person : writes into the light version which joint is which, and which joints only go half-way along
+import fs from 'node:fs';
+const [vrm, glb, person] = process.argv.slice(2), head = (f) => { const b = fs.readFileSync(f), n = b.readUInt32LE(12); return [JSON.parse(b.subarray(20, 20 + n)), b.subarray(20 + n)]; }, [A] = head(vrm), [B, rest] = head(glb);
+const human = A.extensions.VRMC_vrm?.humanoid.humanBones ?? Object.fromEntries(A.extensions.VRM.humanoid.humanBones.map((x) => [x.bone, { node: x.node }])), names = new Set(B.nodes.map((n) => n.name)), bones = {}, half = [], lost = [];
+for (const k in human) { const n = A.nodes[human[k].node].name; if (names.has(n)) bones[k] = n; else lost.push(k + ':' + n); }
+A.nodes.forEach((n) => { const c = n.extensions?.VRMC_node_constraint?.constraint, r = c?.rotation ?? c?.roll ?? c?.aim; if (r) half.push([n.name, A.nodes[r.source].name, r.weight ?? 1]); });
+B.asset.extras = { person, bones, half: half.filter((h) => names.has(h[0]) && names.has(h[1])) }; let j = Buffer.from(JSON.stringify(B)); j = Buffer.concat([j, Buffer.alloc((4 - j.length % 4) % 4, 32)]); const h = Buffer.alloc(20); h.writeUInt32LE(0x46546c67, 0); h.writeUInt32LE(2, 4); h.writeUInt32LE(20 + j.length + rest.length, 8); h.writeUInt32LE(j.length, 12); h.writeUInt32LE(0x4e4f534a, 16);
+fs.writeFileSync(glb, Buffer.concat([h, j, rest])); console.log(person, 'joints', Object.keys(bones).length, 'half-way', B.asset.extras.half.length, 'missing', lost.join(' ') || 'none', ((20 + j.length + rest.length) / 1e6).toFixed(1) + ' MB');

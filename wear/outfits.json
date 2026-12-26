@@ -1,0 +1,512 @@
+{
+ "jade": {
+  "desert": {
+   "name": "Desert Ops",
+   "own": "desert",
+   "wear": {},
+   "cloth": {}
+  },
+  "arctic": {
+   "name": "Arctic Ops",
+   "own": "arctic",
+   "wear": {},
+   "cloth": {}
+  },
+  "street": {
+   "name": "Moonlight",
+   "socks": [
+    "#f2eff0",
+    "#e36a9b"
+   ],
+   "wear": {
+    "hoodie": {},
+    "slim": {},
+    "sneak": {}
+   },
+   "cloth": {
+    "hoodie": "candy",
+    "slim": "coalpants",
+    "sneak": "blush"
+   }
+  },
+  "racer": {
+   "name": "Flame Racer",
+   "collar": [
+    "stand",
+    "#0f0f11",
+    0.45
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "slim": {},
+    "boots": {}
+   },
+   "cloth": {
+    "vest": "flame",
+    "sleeve": "flame-arms",
+    "slim": "flamepants",
+    "boots": "blackboot"
+   }
+  },
+  "weekend": {
+   "name": "Seaside",
+   "socks": [
+    "#f4f1ea",
+    "#b01c26"
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "slim": {},
+    "sneak": {}
+   },
+   "cloth": {
+    "vest": "breton",
+    "sleeve": "breton-arms",
+    "slim": "blue",
+    "sneak": "cherry"
+   }
+  },
+  "trail": {
+   "name": "Trailhead",
+   "wear": {
+    "hoodie": {},
+    "cargo": {},
+    "boots": {}
+   },
+   "cloth": {
+    "hoodie": "trail",
+    "cargo": "stone",
+    "boots": "tanboot"
+   }
+  },
+  "starry": {
+   "name": "Night Sky",
+   "socks": [
+    "#1a1b2c",
+    "#1a1b2c"
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "slim": {},
+    "dshoe": {}
+   },
+   "cloth": {
+    "vest": "starry",
+    "sleeve": "starry-arms",
+    "slim": "hide",
+    "dshoe": "silver"
+   }
+  }
+ },
+ "d": {
+  "classic": {
+   "name": "Classic",
+   "socks": [
+    "#f3f2ee",
+    "#f3f2ee"
+   ],
+   "bare": true,
+   "wear": {
+    "tee": {},
+    "slim": {},
+    "sneak": {}
+   },
+   "cloth": {
+    "tee": "white",
+    "slim": "blue",
+    "sneak": "court"
+   }
+  },
+  "varsity": {
+   "name": "Varsity",
+   "wear": {
+    "hoodie": {},
+    "jeans": {},
+    "sneak": {}
+   },
+   "cloth": {
+    "hoodie": "varsity",
+    "jeans": "raw",
+    "sneak": "court"
+   }
+  },
+  "lumber": {
+   "name": "Lumberjack",
+   "collar": [
+    "shirt",
+    "lumber"
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "slim": {},
+    "boots": {}
+   },
+   "cloth": {
+    "vest": "lumber",
+    "sleeve": "lumber-arms",
+    "slim": "indigo",
+    "boots": "brownboot"
+   }
+  },
+  "aloha": {
+   "name": "Aloha",
+   "collar": [
+    "shirt",
+    "aloha"
+   ],
+   "socks": [
+    "#e9dfc8",
+    "#e9dfc8"
+   ],
+   "bare": true,
+   "wear": {
+    "tee": {
+     "drop": 0.08
+    },
+    "slim": {},
+    "dshoe": {}
+   },
+   "cloth": {
+    "tee": "aloha",
+    "slim": "khaki",
+    "dshoe": "sandshoe"
+   }
+  },
+  "bolt": {
+   "name": "Bolt Racer",
+   "collar": [
+    "stand",
+    "#12418f",
+    0.45
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "slim": {},
+    "boots": {}
+   },
+   "cloth": {
+    "vest": "bolt",
+    "sleeve": "bolt-arms",
+    "slim": "boltpants",
+    "boots": "blackboot"
+   }
+  },
+  "woodland": {
+   "name": "Woodland",
+   "wear": {
+    "hoodie": {},
+    "cargo": {},
+    "boots": {}
+   },
+   "cloth": {
+    "hoodie": "coal",
+    "cargo": "woodland",
+    "boots": "blackboot"
+   }
+  },
+  "gym": {
+   "name": "Gym Day",
+   "socks": [
+    "#f3f2ee",
+    "#c6ee3a"
+   ],
+   "bare": true,
+   "wear": {
+    "tee": {},
+    "slim": {},
+    "dshoe": {}
+   },
+   "cloth": {
+    "tee": "gym",
+    "slim": "track",
+    "dshoe": "volt"
+   }
+  }
+ },
+ "pixels": {
+  "monster": {
+   "name": "High Score",
+   "wear": {
+    "hoodie": {},
+    "jeans": {},
+    "sneak": {}
+   },
+   "cloth": {
+    "hoodie": "monster",
+    "jeans": "black",
+    "sneak": "neon"
+   }
+  },
+  "camo": {
+   "name": "Pixel Camo",
+   "wear": {
+    "hoodie": {},
+    "cargo": {},
+    "boots": {}
+   },
+   "cloth": {
+    "hoodie": "pixelcamo",
+    "cargo": "shade",
+    "boots": "tanboot"
+   }
+  },
+  "heart": {
+   "name": "Extra Life",
+   "socks": [
+    "#17181c",
+    "#e9e5dc"
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.065
+    },
+    "sleeve": {},
+    "slim": {},
+    "sneak": {}
+   },
+   "cloth": {
+    "vest": "pixheart",
+    "sleeve": "bars",
+    "slim": "coalpants",
+    "sneak": "cherry"
+   }
+  },
+  "moss": {
+   "name": "Moss Flannel",
+   "collar": [
+    "shirt",
+    "moss"
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "slim": {},
+    "boots": {}
+   },
+   "cloth": {
+    "vest": "moss",
+    "sleeve": "moss-arms",
+    "slim": "indigo",
+    "boots": "brownboot"
+   }
+  },
+  "seventies": {
+   "name": "Seventies",
+   "socks": [
+    "#d9822b",
+    "#6a3a1c"
+   ],
+   "wear": {
+    "hoodie": {},
+    "slim": {},
+    "sneak": {}
+   },
+   "cloth": {
+    "hoodie": "seventies",
+    "slim": "cord",
+    "sneak": "suede"
+   }
+  },
+  "glitch": {
+   "name": "Night Shift",
+   "socks": [
+    "#101113",
+    "#39d47b"
+   ],
+   "wear": {
+    "vest": {},
+    "sleeve": {},
+    "slim": {},
+    "sneak": {}
+   },
+   "cloth": {
+    "vest": "glitch",
+    "sleeve": "ink",
+    "slim": "coalpants",
+    "sneak": "midnight"
+   }
+  },
+  "denim": {
+   "name": "Double Denim",
+   "collar": [
+    "shirt",
+    "chambray"
+   ],
+   "socks": [
+    "#efe4c8",
+    "#efe4c8"
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "slim": {},
+    "sneak": {}
+   },
+   "cloth": {
+    "vest": "chambray",
+    "sleeve": "chambray-arms",
+    "slim": "indigo",
+    "sneak": "suede"
+   }
+  }
+ },
+ "robin": {
+  "cherry": {
+   "name": "Cherry Zip",
+   "own": "cherry",
+   "wear": {},
+   "cloth": {}
+  },
+  "varsity": {
+   "name": "Team Robin",
+   "wear": {
+    "hoodie": {},
+    "jeans": {},
+    "sneak": {}
+   },
+   "cloth": {
+    "hoodie": "varsityr",
+    "jeans": "washed",
+    "sneak": "navyshoe"
+   }
+  },
+  "meadow": {
+   "name": "Meadow",
+   "socks": [
+    "#f6f3ec",
+    "#e79bb2"
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "slim": {},
+    "sneak": {}
+   },
+   "cloth": {
+    "vest": "meadow",
+    "sleeve": "meadow-arms",
+    "slim": "sky",
+    "sneak": "blush"
+   }
+  },
+  "breton": {
+   "name": "Harbor",
+   "socks": [
+    "#f4f1ea",
+    "#1c2b4d"
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "slim": {},
+    "sneak": {}
+   },
+   "cloth": {
+    "vest": "breton",
+    "sleeve": "breton-arms",
+    "slim": "cream",
+    "sneak": "navyshoe"
+   }
+  },
+  "autumn": {
+   "name": "Autumn",
+   "collar": [
+    "shirt",
+    "rust"
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "slim": {},
+    "boots": {}
+   },
+   "cloth": {
+    "vest": "rust",
+    "sleeve": "rust-arms",
+    "slim": "forest",
+    "boots": "brownboot"
+   }
+  },
+  "swirl": {
+   "name": "Lavender Swirl",
+   "wear": {
+    "hoodie": {},
+    "jeans": {},
+    "sneak": {}
+   },
+   "cloth": {
+    "hoodie": "swirl",
+    "jeans": "fog",
+    "sneak": "court"
+   }
+  },
+  "denim": {
+   "name": "Blue Note",
+   "collar": [
+    "shirt",
+    "chambray"
+   ],
+   "wear": {
+    "vest": {
+     "drop": 0.075
+    },
+    "sleeve": {
+     "set": 1
+    },
+    "slim": {},
+    "boots": {}
+   },
+   "cloth": {
+    "vest": "chambray",
+    "sleeve": "chambray-arms",
+    "slim": "coalpants",
+    "boots": "tanboot"
+   }
+  }
+ }
+}

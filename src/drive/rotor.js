@@ -1,0 +1,35 @@
+// What turns and shines on the helicopter: the blades, which blur when they are fast, the fan in the tail, its lamps, the dust it kicks up and its shadow on the ground.
+import * as THREE from 'three';
+import { WATER, clamp, mix, smooth } from './map.js';
+import { leverOf, stickOf } from './copter.js';
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), { PI, sin, cos, random, min, max } = Math; let blurMap, spotMap, darkMap;
+const paint = (n, fill) => { const c = document.createElement('canvas'); c.width = c.height = n; fill(c.getContext('2d'), n / 2); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+/** Blades too fast to be seen: soft streaks round the hub, with the yellow of their tips. */
+const blur = () => (blurMap ??= paint(512, (g, r) => { const c = g.createConicGradient(0, r, r), N = 96; for (let i = 0; i <= N; i++) { const t = i / N * PI * 2; c.addColorStop(i / N, `rgba(22,23,25,${(.34 + .22 * (.5 + .5 * sin(t * 4)) ** 2).toFixed(3)})`); } g.fillStyle = c; g.beginPath(); g.arc(r, r, r * .985, 0, 7); g.fill(); g.strokeStyle = 'rgba(214,150,32,.22)'; g.lineWidth = r * .045; g.beginPath(); g.arc(r, r, r * .925, 0, 7); g.stroke(); g.globalCompositeOperation = 'destination-in'; const f = g.createRadialGradient(r, r, 0, r, r, r); f.addColorStop(0, 'rgba(0,0,0,0)'); f.addColorStop(.08, 'rgba(0,0,0,1)'); f.addColorStop(.6, 'rgba(0,0,0,.72)'); f.addColorStop(.97, 'rgba(0,0,0,.52)'); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(0, 0, 2 * r, 2 * r); }));
+const spot = () => (spotMap ??= paint(64, (g, r) => { const a = g.createRadialGradient(r, r, 0, r, r, r); a.addColorStop(0, 'rgba(255,255,255,1)'); a.addColorStop(.12, 'rgba(255,255,255,.6)'); a.addColorStop(.4, 'rgba(255,255,255,.12)'); a.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = a; g.fillRect(0, 0, 64, 64); }));
+const dark = () => (darkMap ??= paint(64, (g, r) => { const a = g.createRadialGradient(r, r, 2, r, r, r); a.addColorStop(0, 'rgba(0,0,0,1)'); a.addColorStop(.5, 'rgba(0,0,0,.7)'); a.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = a; g.fillRect(0, 0, 64, 64); }));
+// kind, place, color, size: red to the left, green to the right, white at the back, and the red one on top that flashes
+const LAMPS = [['l', [.985, 1.775, -4.90], 0xff2015, .55], ['r', [-.985, 1.775, -4.90], 0x25ff5a, .55], ['w', [0, 2.90, -7.09], 0xffffff, .50], ['b', [0, 2.36, -1.42], 0xff2a18, 1.5]];
+
+export class Rotor {
+  constructor(view, nodes) {
+    this.view = view; this.k = 0; this.a = 0; this.parts = nodes.map((node) => { const main = node.name === 'c_rotor'; view.body.add(node); const mats = new Map(); node.traverse((o) => { if (!o.isMesh) return; o.castShadow = main; o.receiveShadow = true; o.geometry.computeBoundingSphere(); if (!/^(blade|tip)$/.test(o.material.name)) return; if (!mats.has(o.material)) { const m = o.material.clone(); m.transparent = true; mats.set(o.material, m); } o.material = mats.get(o.material); });
+      const g = new THREE.CircleGeometry(main ? 5.06 : .42, 64); if (main) g.rotateX(-PI / 2); else g.rotateY(PI / 2); const disc = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: blur(), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide })); disc.position.copy(node.position); if (main) disc.position.y -= .03; disc.renderOrder = 3; disc.visible = false; view.body.add(disc); return { node, disc, main, mats: [...mats.values()], home: node.quaternion.clone() }; });
+    this.lamps = LAMPS.map(([kind, at, color, size]) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: spot(), color, blending: THREE.AdditiveBlending, transparent: true, opacity: 0, depthWrite: false, fog: false, toneMapped: false })); s.position.set(...at); s.scale.setScalar(size); s.visible = false; view.body.add(s); return { s, kind, size }; });
+    const flat = new THREE.PlaneGeometry(1, 1); flat.rotateX(-PI / 2); this.shade = new THREE.Mesh(flat, new THREE.MeshBasicMaterial({ map: dark(), color: 0, transparent: true, opacity: 0, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })); this.shade.visible = this.shade.frustumCulled = false;
+  }
+  /** on: the engine runs. puffs: where the dust goes. */
+  update(dt, c, on, { night = 0, time = 0, puffs = null, camera = null } = {}) {
+    const { view } = this, up = (c.lift ?? 0) > .01, was = this.k; this.k = clamp(c.rotor > 0 ? c.rotor : was + (on || up ? dt / 1.7 : -dt / 6), 0, 1); const k = this.k, speed = k * k * (3 - 2 * k); this.a += dt * speed * 37; const fast = smooth(.45, .95, k);
+    for (const p of this.parts) { p.node.quaternion.copy(p.home).multiply(TURN.setFromAxisAngle(p.main ? UP : SIDE, p.main ? this.a % (PI * 2) : (this.a * 2.6) % (PI * 2))); const o = p.main ? mix(1, .16, fast) : mix(1, .22, fast); for (const m of p.mats) m.opacity = o; p.disc.visible = fast > .02; p.disc.material.opacity = fast * (p.main ? .74 : .9); p.disc.rotation[p.main ? 'y' : 'x'] = this.a * .31; }
+    const { lever, steering } = view.part; if (steering) steering.rotation.set(...stickOf(c)); if (lever) lever.rotation.set(-leverOf(c), 0, 0);
+    const shine = mix(.35, 1, night), lit = on || up; for (const l of this.lamps) { const b = l.kind === 'b' ? (time % 1.15 < .10 ? 1 : time % 1.15 < .26 ? .35 : 0) : .75; l.s.visible = lit && b > 0; l.s.material.opacity = b * shine; l.s.scale.setScalar(l.size * mix(.7, 1.1, night)); }
+    const map = view.map, high = up ? c.lift : 0, floor = c.floor ?? 0; if (this.shade.parent !== view.puffs.points) view.puffs.points.add(this.shade); const deep = clamp((high - 4) / 8, 0, 1) * clamp(1 - high / 150, .15, 1) * (1 - night) * .42; this.shade.visible = deep > .01 && floor > WATER - 3; if (this.shade.visible) { this.shade.position.set(c.x, max(floor, WATER) + .08, c.z); this.shade.scale.set(7 + high * .05, 1, 9 + high * .05); this.shade.material.opacity = deep; }
+    // the wind from above meets the ground: a ring of dust, or spray over the water
+    if (!puffs || k < .6 || high > 11 || !camera || camera.position.distanceToSquared(view.root.position) > 14000) return; const wet = floor < WATER - .1, soft = wet ? 1 : 1 - map.paved(c.x, c.z), rate = (6 + 60 * soft) * (1 - high / 11) * smooth(.6, 1, k); this.due = min(6, (this.due ?? 0) + dt * rate);
+    while (this.due >= 1) { this.due--; const a = random() * PI * 2, r = 2.6 + random() * 3.2, x = c.x + cos(a) * r, z = c.z + sin(a) * r, y = max(map.height(x, z), WATER) + .15, s = 5 + random() * 5; puffs.add(V(x, y, z), V(cos(a) * s, .5 + random() * 1.1, sin(a) * s), .8 + random() * .8, .5, 2.4 + random() * 1.6, (wet ? .16 : .06 + .15 * soft), wet ? 0 : soft > .3 ? 1 : 0); }
+  }
+  dispose() { for (const p of this.parts) { p.mats.forEach((m) => m.dispose()); p.disc.geometry.dispose(); p.disc.material.dispose(); } this.lamps.forEach((l) => l.s.material.dispose()); this.shade.geometry.dispose(); this.shade.material.dispose(); }
+}
+const TURN = new THREE.Quaternion(), UP = V(0, 1, 0), SIDE = V(1, 0, 0);

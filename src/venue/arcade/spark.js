@@ -1,0 +1,38 @@
+// Small things that fly for a moment: glowing specks, dust, paper, rings of light. Everything is made once and used again and again.
+import * as THREE from 'three';
+
+const { PI, sin, cos, min, max, random, sqrt } = Math, N = 520, PAPER = 150, RINGS = 14, C = new THREE.Color(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Euler(), GONE = new THREE.Matrix4().makeScale(0, 0, 0);
+export const PARTY = ['#ff4fa3', '#39d7ff', '#ffd23d', '#7dff9a', '#a06aff', '#ff8a3d'];
+export class Spark {
+  /** parent: a group in the frame of the building; floor: how high the floor is. */
+  constructor(parent, floor) {
+    this.floor = floor; this.list = Array.from({ length: N }, () => ({ t: 0 })); this.next = 0; const g = this.g = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['color', 3], ['size', 1]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(N * n), n).setUsage(THREE.DynamicDrawUsage)); g.setDrawRange(0, 0);
+    const u = this.u = { tall: { value: 800 } }, m = new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'attribute vec3 color; attribute float size; uniform float tall; varying vec3 vC; void main() { vC = color; vec4 v = modelViewMatrix * vec4( position, 1. ); gl_Position = projectionMatrix * v; gl_PointSize = min( 90., size * projectionMatrix[1][1] * tall / max( .05, -v.z ) ); }', fragmentShader: 'varying vec3 vC; void main() { float d = length( gl_PointCoord - .5 ) * 2., k = pow( max( 0., 1. - d ), 1.7 ); if ( k < .004 ) discard; gl_FragColor = vec4( vC * k + vC * vC * k * k, 1. );\n#include <colorspace_fragment>\n}' });
+    const o = this.dots = new THREE.Points(g, m), size = new THREE.Vector2(); o.frustumCulled = false; o.renderOrder = 6; o.onBeforeRender = (r) => { u.tall.value = r.getCurrentViewport?.(V4).w || r.getDrawingBufferSize(size).y; }; parent.add(o);
+    const many = (geometry, material, n) => { const q = new THREE.InstancedMesh(geometry, material, n); q.frustumCulled = false; for (let i = 0; i < n; i++) { q.setMatrixAt(i, GONE); q.setColorAt(i, C.set('#fff')); } q.count = 0; parent.add(q); return q; };
+    this.paper = many(new THREE.PlaneGeometry(.020, .034), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }), PAPER); this.bits = Array.from({ length: PAPER }, () => ({ t: 0 })); this.bit = 0;
+    const c = document.createElement('canvas'); c.width = c.height = 128; const p = c.getContext('2d'), l = p.createRadialGradient(64, 64, 0, 64, 64, 64); for (const [k, v] of [[0, 0], [.55, 0], [.80, .20], [.90, 1], [.95, .55], [1, 0]]) l.addColorStop(k, `rgb(${255 * v},${255 * v},${255 * v})`); p.fillStyle = l; p.fillRect(0, 0, 128, 128);
+    this.rings = many(new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false }), RINGS); this.rings.renderOrder = 5; this.waves = Array.from({ length: RINGS }, () => ({ t: 0 })); this.wave = 0;
+    for (const x of [o, this.paper, this.rings]) x.name = 'Neon Alley things';
+  }
+  /** n specks from a place: how fast, how far they spread, how long they live, how big, how heavy; dir: where to. */
+  burst(x, y, z, { n = 14, c = '#ffffff', v = 1, dir = [0, 1, 0], wide = 1, life = .5, size = .012, heavy = 3, drag = 1.5, floor = null } = {}) {
+    const L = Array.isArray(c) ? c : [c]; for (let i = 0; i < n; i++) { const o = this.list[this.next = (this.next + 1) % N], a = random() * 2 * PI, h = random() * 2 - 1, r = sqrt(1 - h * h), s = v * (.35 + .9 * random()); C.set(L[i % L.length]); Object.assign(o, { x, y, z, vx: (dir[0] + cos(a) * r * wide) * s, vy: (dir[1] + h * wide) * s, vz: (dir[2] + sin(a) * r * wide) * s, r: C.r, g: C.g, b: C.b, life: life * (.6 + .7 * random()), size: size * (.6 + .8 * random()), heavy, drag, floor: floor ?? this.floor }); o.t = o.life; }
+  }
+  /** One speck that stays where it is and goes out: for trails. */
+  dot(x, y, z, c, size, life) { const o = this.list[this.next = (this.next + 1) % N]; C.set(c); Object.assign(o, { x, y, z, vx: 0, vy: 0, vz: 0, r: C.r, g: C.g, b: C.b, life, t: life, size, heavy: 0, drag: 0, floor: -9 }); }
+  /** A ring of light that grows. tilt: 0 lies flat, 1 stands up across the front (a hoop's board, a wall). */
+  ring(x, y, z, { c = '#ffffff', from = .03, to = .25, life = .45, turn = null } = {}) { const o = this.waves[this.wave = (this.wave + 1) % RINGS]; C.set(c); Object.assign(o, { x, y, z, from, to, life, t: life, r: C.r, g: C.g, b: C.b, q: turn ? new THREE.Quaternion().setFromEuler(E.set(...turn)) : null }); }
+  /** Paper that sails down. bed: [x0, x1, z0, z1, y] a table on which it stays lying. */
+  confetti(x, y, z, n = 70, wide = .5, up = 2.6, bed = null) { for (let i = 0; i < n; i++) { const o = this.bits[this.bit = (this.bit + 1) % PAPER], a = random() * 2 * PI, s = wide * (.4 + random()); Object.assign(o, { x: x + (random() - .5) * wide * .5, y, z: z + (random() - .5) * wide * .5, vx: cos(a) * s, vy: up * (.55 + .6 * random()), vz: sin(a) * s, a: random() * 6, b: random() * 6, wa: 4 + random() * 9, wb: 3 + random() * 7, t: 3.2 + random() * 1.6, down: 0, bed }); this.paper.setColorAt(this.bit, C.set(PARTY[i % PARTY.length])); } this.paper.instanceColor.needsUpdate = true; }
+  tick(dt) {
+    dt = min(dt, .05); const A = this.g.attributes, p = A.position.array, c = A.color.array, z = A.size.array; let n = 0;
+    for (const o of this.list) { if (o.t <= 0) continue; o.t -= dt; if (o.t <= 0) continue; const k = o.t / o.life, f = max(0, 1 - o.drag * dt); o.vy -= o.heavy * dt; o.vx *= f; o.vy *= f; o.vz *= f; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; if (o.y < o.floor) { o.y = o.floor; o.vy *= -.35; } const q = min(1, k * 1.6); p[n * 3] = o.x; p[n * 3 + 1] = o.y; p[n * 3 + 2] = o.z; c[n * 3] = o.r * q; c[n * 3 + 1] = o.g * q; c[n * 3 + 2] = o.b * q; z[n++] = o.size; }
+    if (n || this.n) { this.g.setDrawRange(0, n); for (const k of ['position', 'color', 'size']) A[k].needsUpdate = true; } this.n = n;
+    let top = 0; this.bits.forEach((o, i) => { if (o.t <= 0) { if (o.seen) { this.paper.setMatrixAt(i, GONE); o.seen = false; } return; } top = i + 1; o.seen = true; o.t -= dt; const B = o.bed, low = (B && o.y > B[4] - .06 && o.x > B[0] && o.x < B[1] && o.z > B[2] && o.z < B[3] ? B[4] : this.floor) + .004; if (!o.down) { o.vx *= 1 - 1.6 * dt; o.vz *= 1 - 1.6 * dt; o.vy = max(-.75, o.vy - (o.vy > 0 ? 6 : 2.4) * dt); o.a += o.wa * dt; o.b += o.wb * dt; o.x += (o.vx + sin(o.a) * .25) * dt; o.y += o.vy * dt; o.z += (o.vz + cos(o.b) * .25) * dt; if (o.y < low) { o.y = low; o.down = 1; o.a = PI / 2; o.t = min(o.t, 1.5); } } const s = min(1, o.t * 3); this.paper.setMatrixAt(i, M.compose(P.set(o.x, o.y, o.z), Q.setFromEuler(E.set(o.down ? PI / 2 : o.a, o.down ? 0 : o.b, o.b)), S.set(s, s, s))); });
+    this.count(this.paper, top); top = 0;
+    this.waves.forEach((o, i) => { if (o.t <= 0) { if (o.seen) { this.rings.setMatrixAt(i, GONE); o.seen = false; } return; } top = i + 1; o.seen = true; o.t -= dt; const k = max(0, o.t / o.life), r = o.from + (o.to - o.from) * (1 - k * k); this.rings.setMatrixAt(i, M.compose(P.set(o.x, o.y, o.z), o.q ?? Q.identity(), S.set(r, r, r))); this.rings.setColorAt(i, C.setRGB(o.r * k, o.g * k, o.b * k)); }); this.count(this.rings, top); if (top) this.rings.instanceColor.needsUpdate = true;
+  }
+  count(m, n) { if (n || m.count) m.instanceMatrix.needsUpdate = true; m.count = n; }
+}
+const V4 = new THREE.Vector4();

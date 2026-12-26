@@ -1,0 +1,8 @@
+// node person/pic.mjs model.glb raw-pictures out.png yaw roll x y z mm [px] [tris] [normal]   straight-on picture of a source model
+import fs from 'node:fs';import {Vector3 as V,Quaternion as Q,Matrix4 as M4} from 'three';import {read,encode} from './glb.mjs';import {frame,shot} from './shot.mjs';
+const [,,file,raw,out,yaw,roll,x,y,z,mm,px=1000,...o]=process.argv,{g,get}=read(file),pr=g.meshes[0].primitives[0],meta=JSON.parse(fs.readFileSync(raw+'.json')),[n,w,h,ch]=meta.find(m=>m[0]===(o.includes('normal')?'normal':'color')),tex={w,h,ch,px:fs.readFileSync(raw+'-'+n+'.raw')};
+const M={P:get(pr.attributes.POSITION),UV:get(pr.attributes.TEXCOORD_0),J:get(pr.attributes.JOINTS_0),W:get(pr.attributes.WEIGHTS_0),I:get(pr.indices)};
+const parent={};g.nodes.forEach((n,i)=>n.children?.forEach(c=>parent[c]=i));const world=i=>{const n=g.nodes[i],m=new M4().compose(new V(...(n.translation??[0,0,0])),new Q(...(n.rotation??[0,0,0,1])),new V(...(n.scale??[1,1,1])));return parent[i]===undefined?m:world(parent[i]).multiply(m)};
+const sj=g.skins[0].joints,ib=get(g.skins[0].inverseBindMatrices),S=sj.map((n,k)=>world(n).multiply(new M4().fromArray(ib,16*k)));for(let i=0;i<M.P.length/3;i++){const p=new V(...M.P.subarray(3*i,3*i+3)),q=new V();for(let k=0;k<4;k++){const w=M.W[4*i+k];if(w)q.addScaledVector(p.clone().applyMatrix4(S[M.J[4*i+k]]),w)}M.P.set([q.x,q.y,q.z],3*i)}
+if(o.includes('info')){let lo=[9,9,9],hi=[-9,-9,-9];for(let i=0;i<M.P.length;i++){lo[i%3]=Math.min(lo[i%3],M.P[i]);hi[i%3]=Math.max(hi[i%3],M.P[i])}console.log(lo,hi)}
+const c=new V(+x,+y,+z),f=frame(+yaw,+roll),r=shot(M,tex,f,c,+mm,+px,{grid:o.includes('grid'),tris:o.includes('tris')});fs.writeFileSync(out,encode(r));console.log(out);

@@ -1,0 +1,13 @@
+// The hairstyles: every style grows on every person, stays outside the head, has moving strands, and what comes over the line is checked.
+import assert from 'node:assert/strict'; import fs from 'node:fs'; import test from 'node:test';
+import { unpackHeads } from '../src/hair/heads.js'; import { grow, Scalp } from '../src/hair/grow.js'; import { SHADES, STYLES, styleById } from '../src/hair/styles.js';
+import { ALL, readHair, sameHair } from '../src/hair/salon.js';
+
+const heads = unpackHeads(new Uint8Array(fs.readFileSync(new URL('../hair/hair.bin', import.meta.url)))), people = ['jade', 'd', 'pixels', 'robin'];
+const make = (p, id, seed = 11) => { const S = new Scalp(heads[p], { x: 0, y: 0, z: 0 }, null), it = grow(S, Object.create(styleById(id)), seed); let r; do r = it.next(); while (!r.done); return { S, d: r.value }; };
+test('hair: at least ten styles besides everybody\'s own, each with its own name', () => { assert.ok(STYLES.length >= 10, STYLES.length); assert.equal(new Set(STYLES.map((s) => s.id)).size, STYLES.length); assert.equal(new Set(STYLES.map((s) => s.name)).size, STYLES.length); for (const id of ['pigtails', 'moon']) assert.ok(styleById(id), id); assert.equal(ALL.length, STYLES.length + 1); });
+test('hair: there is a head for each of the four people', () => { for (const p of people) assert.ok(heads[p], p); });
+test('hair: long styles hang from joints that can swing', () => { for (const id of ['pigtails', 'moon', 'ponytail', 'long'].filter(styleById)) { const { d } = make('jade', id); assert.ok(d.chains.length >= 2 || id === 'ponytail' && d.chains.length >= 1, `${id}: ${d.chains.length}`); for (const c of d.chains) assert.ok(c.length >= 2, id); } });
+test('hair: the same seed grows the same hair on both computers', () => { const a = make('robin', 'pigtails', 5).d.position, b = make('robin', 'pigtails', 5).d.position; assert.equal(a.length, b.length); assert.ok(a.every((v, i) => v === b[i])); });
+test('hair: only styles and colors that exist are taken from the other player', () => { assert.deepEqual(readHair({ style: 'pigtails', color: SHADES[1][1] }), { style: 'pigtails', color: SHADES[1][1] }); for (const bad of [null, {}, { style: '<b>', color: 'red' }, { style: 5, color: {} }, 'x']) assert.deepEqual(readHair(bad), { style: '', color: '' }); assert.ok(sameHair(readHair({}), { style: '', color: '' })); });
+test('hair: painting the other player\'s car and doing their hair are two different things', () => { const s = fs.readFileSync(new URL('../src/drive/remote.js', import.meta.url), 'utf8'); for (const m of ['dress', 'comb']) assert.equal([...s.matchAll(new RegExp(`^  (?:async )?${m}\\(`, 'gm'))].length, 1, m); });

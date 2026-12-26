@@ -1,0 +1,44 @@
+// What you see of the grapple and the glider: the launcher on the left forearm, the line with its claw, and the cloth between arms and legs. One set for each person.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), { sin, min, max, PI } = Math, A = 11, C = 7, soft = (x) => { x = min(1, max(0, x)); return x * x * (3 - 2 * x); };
+let shared = null;
+function parts() {
+  if (shared) return shared; const box = (w, h, d, x, y, z, c, r = 0) => { const g = new THREE.BoxGeometry(w, h, d); if (r) g.rotateZ(r); g.translate(x, y, z); return tint(g, c); }, rod = (r, l, x, y, z, c, axis = 'x', r2 = r) => { const g = new THREE.CylinderGeometry(r2, r, l, 14); if (axis === 'x') g.rotateZ(-PI / 2); if (axis === 'z') g.rotateX(PI / 2); g.translate(x, y, z); return tint(g, c); }, tint = (g, c) => { const k = new THREE.Color(c), n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) k.toArray(a, i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
+  // along x: from the elbow (0) to the wrist, on the back of the forearm; y away from the skin
+  const dark = '#22252b', steel = '#7d848e', glow = '#ff7a2e', launcher = mergeGeometries([box(.150, .012, .058, .02, .006, 0, dark), box(.118, .026, .044, .010, .024, 0, '#343942'), rod(.021, .034, -.030, .036, 0, steel, 'z'), rod(.0165, .040, -.030, .036, 0, glow, 'z'), rod(.0115, .105, .052, .034, 0, steel), rod(.0145, .016, .102, .034, 0, dark), rod(.0050, .030, .118, .034, 0, '#c9ced6'), box(.030, .006, .012, .030, .040, 0, glow), ...[-.045, .062].map((x) => { const g = new THREE.TorusGeometry(.040, .0055, 8, 22); g.scale(1, .92, 1); g.rotateY(PI / 2); g.translate(x, -.034, 0); return tint(g, '#17191d'); })]);
+  const claw = mergeGeometries([rod(.013, .075, 0, 0, -.045, steel, 'z'), rod(.018, .018, 0, 0, -.085, glow, 'z'), ...[0, 1, 2].flatMap((i) => { const turn = new THREE.Matrix4().makeRotationZ(i * PI * 2 / 3), a = new THREE.BoxGeometry(.011, .052, .011), b = new THREE.ConeGeometry(.0085, .055, 6); a.rotateX(-.75); a.translate(0, .024, -.024); b.rotateX(PI / 2 + .35); b.translate(0, .040, .018); return [a, b].map((g) => tint(g.applyMatrix4(turn), i ? steel : '#959ca6')); })].map((g) => (g.index ? g.toNonIndexed() : g)));
+  const line = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true); line.rotateX(PI / 2); line.translate(0, 0, .5);
+  return (shared = { launcher, claw, line, metal: new THREE.MeshStandardMaterial({ name: 'Grapple', vertexColors: true, roughness: .42, metalness: .65 }), cord: new THREE.MeshStandardMaterial({ name: 'Line', color: '#14161a', roughness: .8, emissive: '#2a2d33', emissiveIntensity: .5 }), cloth: cloth() });
+}
+/** The colours of the glider. */
+function cloth() {
+  const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = '#1b1e26'; g.fillRect(0, 0, 512, 512); g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 1; for (let i = 0; i < 512; i += 8) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.moveTo(0, i); g.lineTo(512, i); g.stroke(); }
+  g.fillStyle = '#ff5fa2'; g.beginPath(); g.moveTo(512, 0); g.lineTo(330, 0); g.lineTo(420, 512); g.lineTo(512, 512); g.fill(); g.fillStyle = '#f4f1ea'; g.beginPath(); g.moveTo(330, 0); g.lineTo(292, 0); g.lineTo(396, 512); g.lineTo(420, 512); g.fill(); g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = 3; for (const y of [96, 208, 320, 424]) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y - 26); g.stroke(); } g.strokeStyle = 'rgba(255,255,255,.16)'; g.setLineDash([7, 6]); g.lineWidth = 1.5; for (const y of [101, 213, 325, 429]) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y - 26); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return new THREE.MeshStandardMaterial({ name: 'Glider', map: t, roughness: .78, side: THREE.DoubleSide });
+}
+/** A sheet of A x C points. */
+function sheet(material) { const g = new THREE.PlaneGeometry(1, 1, C - 1, A - 1), m = new THREE.Mesh(g, material); m.frustumCulled = false; m.castShadow = true; g.attributes.position.setUsage(THREE.DynamicDrawUsage); return m; }
+
+export class Gear {
+  constructor(scene) {
+    const P = parts(); this.root = new THREE.Group(); this.root.name = ''; this.launcher = new THREE.Mesh(P.launcher, P.metal); this.launcher.castShadow = true; this.claw = new THREE.Mesh(P.claw, P.metal); this.line = new THREE.Mesh(P.line, P.cord); this.sheets = [sheet(P.cloth), sheet(P.cloth), sheet(P.cloth)]; this.root.add(this.launcher, this.claw, this.line, ...this.sheets); this.root.traverse((o) => { o.raycast = () => {}; if (o.isMesh) o.visible = false; }); this.claw.frustumCulled = this.line.frustumCulled = false; this.k = 0; this.time = 0; this.ready = false; scene.add(this.root);
+  }
+  /** spot(name): where a joint is. turn(name): how it is turned against the T-pose. wings: the glider is open. hook: where the claw is, null without one. */
+  update(dt, { spot, turn, seen = true, wear = true, wings = false, hook = null, eye, speed = 20 }) {
+    this.time += dt; this.k += ((wings ? 1 : 0) - this.k) * (1 - Math.exp(-dt * (wings ? 9 : 12))); const show = this.ready && seen, arm = show && spot('leftLowerArm'), hand = arm && spot('leftHand'); this.launcher.visible = !!arm && wear; this.claw.visible = this.line.visible = !!arm && !!hook; const open = !!arm && this.k > .03; for (const s of this.sheets) s.visible = open; if (!arm) return;
+    if (wear || hook) { const q = turn('leftLowerArm'); this.launcher.position.lerpVectors(arm, hand, .56).add(V(0, .038, 0).applyQuaternion(q)); this.launcher.quaternion.copy(q); this.launcher.updateMatrixWorld(); }
+    if (hook) { const from = V(.120, .034, 0).applyMatrix4(this.launcher.matrixWorld), d = hook.clone().sub(from), far = d.length(), thick = max(.0055, .0014 * min(eye.distanceTo(from), eye.distanceTo(hook))); d.divideScalar(far || 1); this.line.position.copy(from); this.line.quaternion.setFromUnitVectors(V(0, 0, 1), d); this.line.scale.set(thick, thick, max(.05, far - .09)); this.claw.position.copy(hook); this.claw.quaternion.copy(this.line.quaternion); const big = max(1, eye.distanceTo(hook) * .055); this.claw.scale.setScalar(big); }
+    if (open) this.sail(spot, turn, soft(this.k), speed);
+  }
+  sail(spot, turn, k, speed) {
+    const q = turn('upperChest') ?? turn('chest'), back = V(0, 0, -1).applyQuaternion(q), t = this.time, shiver = min(1.6, speed / 22), J = {}; for (const s of ['left', 'right']) for (const n of ['UpperArm', 'LowerArm', 'Hand', 'UpperLeg', 'LowerLeg', 'Foot']) { const p = spot(s + n); if (!p) return; J[s + n] = p; } const on = (list, u) => { const x = u * (list.length - 1), i = min(list.length - 2, Math.floor(x)); return list[i].clone().lerp(list[i + 1], x - i); };
+    ['left', 'right'].forEach((s, side) => {
+      const S = J[s + 'UpperArm'], E = J[s + 'LowerArm'], W = J[s + 'Hand'], H = J[s + 'UpperLeg'], K = J[s + 'LowerLeg'], F = J[s + 'Foot'], out = W.clone().sub(S).normalize(), inner = [S.clone().addScaledVector(out, .02).addScaledVector(H.clone().sub(S), .10), H.clone().addScaledVector(out, .085), K.clone().addScaledVector(out, .045), F.clone().addScaledVector(out, .02)], elbow = E.clone().sub(S.clone().lerp(W, .5)), g = this.sheets[side].geometry, p = g.attributes.position;
+      for (let a = 0; a < A; a++) { const u = a / (A - 1), i = on(inner, u), o = W.clone().lerp(F.clone().addScaledVector(out, .03), u).addScaledVector(out, -.16 * sin(PI * u) * (1 - .3 * u)); for (let c = 0; c < C; c++) { const w = c / (C - 1), b = sin(PI * w) * sin(PI * min(1, u + .06)), x = i.clone().lerp(i.clone().lerp(o, w), k).addScaledVector(elbow, 2 * min(w, 1 - w) * (1 - u) ** 2 * k).addScaledVector(back, k * (.075 * b + shiver * (.012 * sin(t * 31 + a * 1.1 + side) * w * sin(PI * u) + .007 * sin(t * 47 + a * 2.3 + c)) * (u > .03 ? 1 : 0) - .030)); p.setXYZ(a * C + c, x.x, x.y, x.z); } } p.needsUpdate = true; g.computeVertexNormals();
+    });
+    const g = this.sheets[2].geometry, p = g.attributes.position, legs = ['left', 'right'].map((s) => [J[s + 'UpperLeg'].clone().lerp(J[s + 'LowerLeg'], .18), J[s + 'LowerLeg'], J[s + 'Foot']]), down = J.leftFoot.clone().sub(J.leftUpperLeg).normalize(); for (let a = 0; a < A; a++) { const u = a / (A - 1), l = on(legs[0], u), r = on(legs[1], u); for (let c = 0; c < C; c++) { const w = c / (C - 1), x = l.clone().lerp(r, .5 + (w - .5) * k).addScaledVector(back, k * (.06 * sin(PI * w) * u - .02 + shiver * .010 * sin(t * 37 + a + c) * u)).addScaledVector(down, -.13 * sin(PI * w) * u); p.setXYZ(a * C + c, x.x, x.y, x.z); } } p.needsUpdate = true; g.computeVertexNormals();
+  }
+  dispose() { this.root.removeFromParent(); for (const s of this.sheets) s.geometry.dispose(); }
+}

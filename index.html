@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Jade • Walking Studio 4.0</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="view"></canvas>
+    </div>
+
+    <div id="empty-state" class="hidden">
+      <div class="empty-card">
+        <div class="empty-title">No avatar loaded</div>
+        <p>Drop a <b>.vrm</b> file anywhere in this window, or</p>
+        <button id="empty-open" class="primary">Open VRM…</button>
+      </div>
+    </div>
+
+    <div id="drop-overlay" class="hidden"><div>Drop your .vrm file to load it</div></div>
+
+    <div id="hud" class="ui">
+      <span id="hud-track-fps">Tracking: off</span>
+      <span id="hud-render-fps"></span><span id="hud-processing-ms"></span><span id="hud-capture-size"></span><span id="hud-hand-details"></span>
+      <span class="pill" id="pill-face">Face</span>
+      <span class="pill" id="pill-body">Body</span>
+      <span class="pill" id="pill-lhand">L hand</span>
+      <span class="pill" id="pill-rhand">R hand</span>
+      <span class="pill" id="pill-legs">Legs</span>
+      <span id="hud-mode"></span>
+    </div>
+
+    <div id="preview" class="ui">
+      <canvas id="preview-canvas" width="320" height="180"></canvas>
+      <div id="preview-placeholder">Camera off</div>
+    </div>
+
+    <div id="countdown" class="hidden"></div>
+    <div id="toasts"></div>
+
+    <aside id="panel" class="ui" aria-label="Menu">
+      <header>
+        <button id="menu-back" class="icon" aria-label="Back to the start page" hidden>‹</button>
+        <div class="brand" id="menu-title">Jade <span>Walking Studio 4.0</span></div>
+        <button id="menu-close" title="Close the menu (F4)">Close <kbd>F4</kbd></button>
+        <button id="hide-ui" title="Hide everything on screen (H)">Hide <kbd>H</kbd></button>
+      </header>
+
+      <div class="scroll">
+        <div class="page" data-page="home">
+          <section id="now">
+            <div class="now-top"><strong id="drive-state"></strong><span id="walk-state">Idle</span></div>
+            <p id="drive-help"></p>
+            <button id="drive-main" class="primary big"></button>
+            <button id="now-quit">Stop the game</button>
+            <button id="drive-ride"></button>
+            <button id="drive-fly"></button>
+            <button id="drive-clean">Clean up<i> you and your vehicle</i></button>
+            <div class="row" id="drive-more"><button id="drive-view" class="grow"></button><button id="drive-home" class="grow">To the room <kbd>B</kbd></button></div>
+            <div class="row" id="drive-extra"><button id="drive-head" class="grow">Headlights <kbd>L</kbd></button><button id="drive-night" class="grow">Night <kbd>N</kbd></button></div>
+          </section>
+          <nav id="tiles" aria-label="Menu"></nav>
+        </div>
+
+        <div class="page" data-page="cars" data-title="Vehicles">
+          <p class="lead">Click one to take it.</p>
+          <div id="drive-cars" role="group" aria-label="Vehicle"></div>
+          <div id="drive-paint" role="group" aria-label="Color"><div class="paint-top"><span>Color</span><span id="drive-paint-name"></span></div><div class="swatches"></div></div>
+          <button id="drive-shop"><b>Go to the paint shop</b><i>Designs, wheels and your own pictures</i></button>
+          <details id="drive-switches"><summary>Switches in this vehicle</summary><p class="hint">You can also look through your own eyes and click them there.</p><div></div></details>
+        </div>
+
+        <div class="page" data-page="games" data-title="Games">
+          <p class="lead" id="games-lead"></p>
+          <div id="games-list"></div>
+        </div>
+
+        <div class="page" data-page="two" data-title="Two players">
+          <div id="drive-two">
+            <div class="now-top"><strong>Play together</strong><span id="two-state"></span></div>
+            <p id="two-help"></p>
+            <div id="two-show" aria-live="polite"></div>
+            <div id="two-start"><button id="two-host" class="big"><b>Create a game</b><i>You get a code to read out</i></button><button id="two-join" class="big"><b>Join a game</b><i>You type in the other player's code</i></button></div>
+            <form id="two-form"><input id="two-code" type="text" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="4-digit code" aria-label="4-digit code"><button class="primary big" id="two-go">Join</button></form>
+            <div id="two-do"><button data-do="race"><b>Race each other</b><i>with or without computer drivers</i></button><button data-do="battle"><b>Battle royale</b><i>you two and the computer</i></button></div>
+            <button id="two-follow"></button>
+            <button id="two-leave"></button>
+          </div>
+          <div id="talk"><div class="now-top"><strong>Voice chat</strong><span id="talk-state"></span></div>
+            <button id="talk-on" class="wide">Turn on your microphone <kbd>Y</kbd></button><div id="talk-level" aria-hidden="true"><i></i></div>
+            <div class="row"><label for="talk-volume">Other player</label><input type="range" id="talk-volume" min="0" max="100" step="5"></div>
+            <p class="hint">Your character's mouth moves when you talk. Your voice goes straight to the other player and is not recorded.</p></div>
+          <p class="hint">Both of you need version 4.0 and the internet. You connect directly to each other.</p>
+        </div>
+
+        <div class="page" data-page="places" data-title="Places and times">
+          <p class="lead" id="drive-place-name"></p>
+          <div id="drive-places" role="group" aria-label="Travel to"><div class="places"></div></div>
+          <button id="drive-diner">Go to the 1950s diner</button>
+          <div class="row" id="drive-when"><span></span><button id="drive-today">Back to today</button></div>
+          <div id="drive-to"><label for="drive-date">Time machine: any date you like</label><input type="datetime-local" id="drive-date" min="0001-01-01T00:00" max="9999-12-31T23:59"></div><p id="drive-to-text" class="hint"></p>
+        </div>
+
+        <div class="page" data-page="people" data-title="Characters">
+          <p class="lead">Who do you want to be? <span id="person-state"></span></p>
+          <div id="people" role="group" aria-label="Character"></div>
+          <p class="lead">Outfit <span id="wear-state"></span></p>
+          <div id="outfit"></div>
+          <p class="lead">Hairstyle <span id="hair-state"></span></p>
+          <div id="hair"></div>
+          <details>
+            <summary>Use your own model</summary>
+            <p class="hint">Open a .vrm file, or drop one anywhere in this window.</p>
+            <button id="open-vrm" class="wide">Open a model…</button>
+            <input id="vrm-file" type="file" accept=".vrm,.glb" hidden />
+            <button id="save-jade" class="wide">Save Jade as VRM</button>
+            <p id="model-info" class="hint">No model loaded.</p>
+          </details>
+        </div>
+
+        <div class="page" data-page="guns" data-title="Weapons"></div>
+
+        <div class="page" data-page="keys" data-title="Controls">
+          <div class="chips" id="keys-tabs" role="tablist"></div>
+          <div id="keys-list"></div>
+        </div>
+
+        <div class="page" data-page="webcam" data-title="Webcam">
+          <p class="lead">Move your character with your own body. The video stays on this computer.</p>
+          <div class="row">
+            <button id="camera-toggle" class="primary big grow">Start camera</button>
+          </div>
+          <p id="cam-status" role="status">Camera off · Preparing tracking…</p>
+          <button hidden id="retry-engine">Retry tracking on CPU</button>
+          <label class="field">Which webcam
+            <select id="camera-select"><option value="">Default camera</option></select>
+          </label>
+          <label class="field">What it sees
+            <select id="bodyMode">
+              <option value="auto">Find out by itself</option>
+              <option value="upper">Upper body, sitting</option>
+              <option value="full">Whole body, standing</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="mirror" /> Like a mirror</label>
+          <label class="check"><input type="checkbox" id="showPreview" /> Show the camera picture</label>
+          <div class="box">
+            <b>Does the pose look off?</b>
+            <p class="hint">Sit or stand straight, face the screen and calibrate.</p>
+            <div class="row">
+              <button id="calibrate" class="grow" title="Stand or sit straight, face the screen, then click. In the room the C key does the same">Calibrate <kbd>C</kbd></button>
+              <button id="clear-calibration" title="Forget the calibration">Forget it</button>
+            </div>
+            <div id="calib-info" class="hint"></div>
+          </div>
+          <details>
+            <summary>What to track</summary>
+            <div class="grid2">
+              <label class="check"><input type="checkbox" id="trackFace" /> Face</label>
+              <label class="check"><input type="checkbox" id="trackBody" /> Body &amp; arms</label>
+              <label class="check"><input type="checkbox" id="trackHands" /> Hands &amp; fingers</label>
+              <label class="check"><input type="checkbox" id="trackLegs" /> Legs</label>
+            </div>
+            <label class="check"><input type="checkbox" id="moveInSpace" /> Step around in the room</label>
+            <label class="field">Smoothing <span class="val" id="smoothing-val"></span>
+              <input type="range" id="smoothing" min="0" max="1" step="0.05" />
+            </label>
+            <label class="check"><input type="checkbox" id="fastResponse" /> React as fast as possible</label>
+            <label class="check"><input type="checkbox" id="steadyTracking" /> Calm small movements</label>
+            <button id="reset-pose" class="wide">Reset pose</button>
+          </details>
+          <details>
+            <summary>Fine tuning</summary>
+            <label class="field">Picture size
+              <select id="resolution">
+                <option value="640x480">640 × 480</option>
+                <option value="1280x720">1280 × 720</option>
+                <option value="1920x1080">1920 × 1080</option>
+              </select>
+            </label>
+            <label class="field">Accuracy
+              <select id="poseModel">
+                <option value="lite">Lite (fastest)</option>
+                <option value="full">Full (balanced)</option>
+                <option value="heavy">Heavy (most detail)</option>
+              </select>
+            </label>
+            <label class="check"><input type="checkbox" id="gpu" /> Use the graphics card</label>
+            <label class="check"><input type="checkbox" id="wideShot" /> More detail for the whole body</label>
+            <p class="hint">Uses at least 720p and the Full accuracy. Keep knees and ankles in the picture, and restart the camera after a change.</p>
+            <label class="check"><input type="checkbox" id="matchVisibleFingers" /> Match the fingers it sees</label>
+            <label class="check"><input type="checkbox" id="trackShoulders" /> Shoulder lifts and reaches</label>
+            <label class="check"><input type="checkbox" id="trackPelvisDetail" /> Hips and lower back</label>
+            <label class="check"><input type="checkbox" id="trackWaistBend" /> Bending far forward</label>
+            <label class="check"><input type="checkbox" id="matchVisibleLegs" /> Match knees and ankles</label>
+            <label class="check"><input type="checkbox" id="trackIK" /> Keep hands and feet in place</label>
+            <label class="check"><input type="checkbox" id="showLandmarks" /> Draw the tracking points</label>
+            <button id="video-file-btn" class="wide" title="Move the character from a video file instead of a webcam">Use a video file…</button>
+            <input id="video-file" type="file" accept="video/*" hidden />
+          </details>
+          <details>
+            <summary>Second webcam</summary>
+            <p class="hint">Start the first webcam, then put the second one off to one side at about the same height, with your whole body in both pictures.</p>
+            <label class="field">Second webcam
+              <select id="secondary-camera-select" aria-describedby="secondary-camera-status"><option value="">Start the first webcam</option></select>
+            </label>
+            <div class="row"><button id="secondary-camera-toggle" class="grow" disabled>Start Camera 2</button><button id="refresh-secondary-cameras">Refresh</button></div>
+            <div id="secondary-camera-status" class="hint" role="status">Camera 2 off</div>
+            <label class="check"><input type="checkbox" id="show-secondary-preview" /> Show its picture</label>
+            <div id="secondary-camera-preview" hidden style="margin-top:.5rem"><!-- Dedicated muted video injected only after explicit start --></div>
+            <div class="row">
+              <button id="calibrate-dual" class="grow" disabled>Calibrate both</button>
+              <button id="clear-dual-calibration">Forget it</button>
+            </div>
+            <div id="dual-calibration-status" class="hint" role="status">Camera 2 is not calibrated.</div>
+            <p class="hint">To calibrate, face the first webcam with your arms slightly out and hold still. Do it again if a camera moves. The second webcam helps the body only.</p>
+          </details>
+        </div>
+
+        <div class="page" data-page="spawn" data-title="Spawn"></div>
+        <div class="page" data-page="tools" data-title="Admin tools"></div>
+
+        <div class="page" data-page="settings" data-title="Settings">
+          <div class="box sound"><label for="drive-volume">Sound</label><input type="range" id="drive-volume" min="0" max="100" step="5"><button id="drive-mute"></button></div>
+          <div class="box photo" id="photo"></div>
+          <details open><summary>Volume of each sound</summary><div id="mixer"></div></details>
+          <details open>
+            <summary>Room and background</summary>
+            <label class="field">Background
+              <select id="background">
+                <option value="room">Streaming room</option>
+                <option value="dark">Dark studio</option>
+                <option value="light">Light studio</option>
+                <option value="green">Green screen</option>
+                <option value="blue">Blue screen</option>
+                <option value="magenta">Magenta screen</option>
+                <option value="custom">Your own color</option>
+              </select>
+            </label>
+            <label class="field" id="custom-color-field">Your own color
+              <input type="color" id="customColor" />
+            </label>
+            <label class="field">Light <span class="val" id="lightIntensity-val"></span>
+              <input type="range" id="lightIntensity" min="0.2" max="2" step="0.05" />
+            </label>
+            <label class="check"><input type="checkbox" id="studioLighting" /> Studio light</label>
+            <label class="check"><input type="checkbox" id="showFloor" /> Floor and shadows</label>
+          </details>
+          <details>
+            <summary>View</summary>
+            <div class="row">
+              <button data-frame="face" class="grow">Face</button>
+              <button data-frame="bust" class="grow">Upper body</button>
+              <button data-frame="full" class="grow">Whole body</button>
+            </div>
+            <p class="hint">Drag to turn, right-drag to move, scroll to zoom.</p>
+            <label class="field">Zoom of the lens <span class="val" id="fov-val"></span>
+              <input type="range" id="fov" min="15" max="60" step="1" />
+            </label>
+            <label class="check"><input type="checkbox" id="showSkeleton" /> Show the skeleton</label>
+            <label class="check"><input type="checkbox" id="skeletonOnly" /> Only the skeleton</label>
+          </details>
+          <details>
+            <summary>Face and expressions</summary>
+            <div id="expr-buttons" class="expr-grid"></div>
+            <label class="check"><input type="checkbox" id="linkEyes" /> Blink with both eyes together</label>
+            <label class="check"><input type="checkbox" id="eyeGaze" /> Follow your eyes</label>
+            <label class="check"><input type="checkbox" id="autoEmotions" /> Read feelings from your face</label>
+            <label class="check"><input type="checkbox" id="perfectSync" /> Finer face, if the model has it</label>
+            <label class="field">Blinking <span class="val" id="blinkSensitivity-val"></span>
+              <input type="range" id="blinkSensitivity" min="0" max="1" step="0.05" />
+            </label>
+            <label class="field">Mouth <span class="val" id="mouthSensitivity-val"></span>
+              <input type="range" id="mouthSensitivity" min="0" max="1" step="0.05" />
+            </label>
+          </details>
+          <details>
+            <summary>Walking</summary>
+            <label class="field" for="bodyMotion"><span>Sway of body and hips <output class="val" id="bodyMotion-val"></output></span>
+              <input id="bodyMotion" type="range" min="0.6" max="1.4" step="0.05">
+            </label>
+            <button id="recenter" class="wide"><span>Center Jade</span> <kbd>R</kbd></button>
+          </details>
+          <details>
+            <summary>Streaming with OBS</summary>
+            <p class="hint">Pick the green screen above and press <kbd>H</kbd> to hide the menu. In OBS, add a Window Capture of this window with a Chroma Key filter.</p>
+          </details>
+        </div>
+      </div>
+    </aside>
+
+    <button id="menu-open" class="ui hidden" title="Open the admin menu (F4)"><i></i>Menu <kbd>F4</kbd></button>
+    <div id="look-hint" class="ui hidden">Click the picture to look around with the mouse</div>
+    <button id="show-ui" class="hidden" title="Show the menu (H)">Show the menu</button>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
+
+
+

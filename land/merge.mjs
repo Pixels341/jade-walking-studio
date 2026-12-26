@@ -1,0 +1,5 @@
+// node merge.mjs out.bin a.bin b.bin … : several model files into one
+import {readFileSync,writeFileSync} from 'node:fs';const [,,out,...ins]=process.argv,models={},signs=[],parts=[];let at=0;
+for(const f of ins){const b=readFileSync(f),n=b.readUInt32LE(4),h=JSON.parse(b.subarray(8,8+n)),d=b.subarray(8+n),pad=-at&3;if(pad){parts.push(Buffer.alloc(pad));at+=pad}
+ const map=h.signs.map(s=>{let i=signs.indexOf(s);if(i<0)i=signs.push(s)-1;return i});const buf=Buffer.from(d);for(const [k,l] of Object.entries(h.models)){models[k]=l;for(const v of l)for(const p of v.parts){if(/^sign/.test(p.mat)){for(let i=0;i<p.n;i++){const o=p.u[0]+i*8+4,y=buf.readFloatLE(o),r=Math.floor(y);buf.writeFloatLE(map[r]+(y-r),o)}}for(const q of ['p','nr','c','u','f'])p[q][0]+=at}}parts.push(buf);at+=buf.length}
+let j=Buffer.from(JSON.stringify({models,pictures:{},signs}));j=Buffer.concat([j,Buffer.alloc(-j.length&3,32)]);const h=Buffer.alloc(8);h.write('LAND');h.writeUInt32LE(j.length,4);writeFileSync(out,Buffer.concat([h,j,...parts]));console.log('merged',Object.keys(models).length,(at/1e6).toFixed(1));

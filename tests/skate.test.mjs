@@ -1,0 +1,35 @@
+// The skate park and the skateboard: its shape, rolling, pushing, the way up a ramp and back, jumps, rails and falling off.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DriveMap } from '../src/drive/map.js';
+import { DECK, PARK, Park, RAILS, shape } from '../src/skate/park.js';
+import { Combo, Ride } from '../src/skate/board.js';
+
+const park = new Park(), ground = (x, z) => park.at(x, z) ?? { y: park.top, n: [0, 1, 0], soft: 0 }, at = (a, b) => { const s = park.spot(a, b); return { x: s.x, y: 0, z: s.z }; }, none = { push: 0, fast: 0, brake: 0, turn: 0, crouch: false, pop: null, flip: null, grab: 0 };
+function go(r, seconds, input = {}, each = () => {}) { const all = []; for (let t = 0; t < seconds; t += 1 / 60) { r.step(1 / 60, { ...none, ...(typeof input === 'function' ? input(t, r) : input) }); all.push(...r.events.splice(0)); if (each(t, r)) break; if (r.mode === 'down') break; } return all; }
+test('the park is never higher than its decks and its slope is the slope of its height', () => {
+  let steep = 0; for (let a = -21.9; a < 22; a += .173) for (let b = -12.4; b < 12.5; b += .171) { const [h, sa, sb] = shape(a, b), e = 1e-4; assert.ok(h >= 0 && h <= DECK + 1e-9, `${a} ${b} ${h}`); const da = (shape(a + e, b)[0] - shape(a - e, b)[0]) / (2 * e), db = (shape(a, b + e)[0] - shape(a, b - e)[0]) / (2 * e); if (Math.abs(da) < 20 && Math.abs(db) < 20 && (Math.abs(da - sa) > .02 + .02 * Math.abs(sa) || Math.abs(db - sb) > .02 + .02 * Math.abs(sb))) steep++; } assert.ok(steep < 60, `${steep} places where the slope is wrong`);
+  for (const r of RAILS) for (const [a, b, h] of r.p) assert.ok(h >= shape(a, b)[0] - .01, r.name);
+});
+test('today the park lies on level ground beside the road, and in the past there is only grass', () => {
+  const m = new DriveMap(); assert.ok(m.park); for (let a = -21.9; a < 22; a += 2) for (let b = -12.4; b <= 12.4; b += 2) { const x = PARK.x + b, z = PARK.z + a; assert.ok(Math.abs(m.terrain(x, z) - PARK.y) < .05, `${a} ${b} ${m.terrain(x, z)}`); assert.ok(Math.abs(m.height(x, z) - park.top - shape(a, b)[0]) < .06); assert.ok(m.sample(m.dist, x, z) > 9); }
+  m.today(false); assert.equal(m.park, null); assert.ok(Math.abs(m.height(PARK.x, PARK.z + 21.5) - m.terrain(PARK.x, PARK.z + 21.5)) < .2);
+});
+test('pushing makes you faster, up to a limit; without pushing you roll out; on grass you hardly roll', () => {
+  const far = (x, z) => ({ y: 0, n: [0, 1, 0], soft: z > 1000 ? 1 : 0 }), r = new Ride(far); go(r, 9, { push: 1 }); assert.ok(r.s > 5 && r.s < 7.2, String(r.s)); go(r, 6, { push: 1, fast: 1 }); assert.ok(r.s > 7.4 && r.s < 9.6, String(r.s)); const v = r.s; go(r, 3); assert.ok(r.s < v && r.s > 3); r.start(at(0, 0), 0); r.p.z = 1200; go(r, 5, { push: 1 }); assert.ok(r.s < 2.6, String(r.s));
+});
+test('up the quarter pipe, into the air, half a turn, and down again forwards', () => {
+  const r = new Ride(ground, park.rails); r.start(at(8, -10), 0, 7.6); let top = 0; const all = go(r, 3.2, {}, (t, q) => { top = Math.max(top, q.p.y - park.top); }), names = all.map((e) => e.what); assert.ok(names.includes('lip'), names.join()); assert.ok(names.includes('land'), names.join()); assert.ok(top > DECK + .3, String(top)); assert.equal(r.mode, 'ground'); assert.ok(r.f.z < -.9, 'rolls away from the ramp'); assert.ok(r.s > 4, String(r.s)); const l = all.find((e) => e.what === 'land'); assert.ok(Math.abs(Math.abs(l.spun) - Math.PI) < .5, String(l.spun));
+});
+test('too slow for the edge you roll back down', () => { const r = new Ride(ground, park.rails); r.start(at(10, -10), 0, 4.6); const all = go(r, 4); assert.ok(!all.some((e) => e.what === 'fall' || e.what === 'lip')); assert.ok(r.f.z < 0 && r.stance === -1, 'the other way round'); });
+test('holding the jump over the edge puts you on the deck', () => { const r = new Ride(ground, park.rails); r.start(at(8, -10), 0, 7.4); const all = go(r, 3.4, { crouch: true, brake: 0 }, (t, q) => q.mode === 'ground' && q.p.z > park.z + 19.8); assert.ok(all.some((e) => e.what === 'lip' && e.over)); assert.ok(Math.abs(r.p.y - park.top - DECK) < .05 && r.p.z > park.z + 19.7, `${r.p.y - park.top} ${r.p.z - park.z}`); });
+test('in the bowl you keep going from side to side for a long time without falling', () => { for (const yaw of [.2, .9, 1.7, 2.6, -1.2]) { const r = new Ride(ground, park.rails); r.start(at(-14, -1), yaw, 5.2); const all = go(r, 25, (t) => ({ push: 1, turn: Math.sin(t * .7) * .4 })); assert.ok(!all.some((e) => e.what === 'fall'), `${yaw}: ${JSON.stringify(all.filter((e) => e.what === 'fall'))} at ${r.t}`); assert.ok(r.p.y >= park.top - .01); } });
+test('a jump, a flip in it, and one that comes too late', () => {
+  const r = new Ride(ground, park.rails); r.start(at(14, -4), Math.PI / 2, 4); const all = go(r, 1.4, (t) => ({ pop: t < .01 ? 1 : null, flip: Math.abs(t - .1) < .009 ? 'kick' : null })), n = all.map((e) => e.what); assert.deepEqual(n.filter((x) => ['pop', 'flip', 'caught', 'land', 'fall'].includes(x)), ['pop', 'flip', 'caught', 'land']); const l = all.find((e) => e.what === 'land'); assert.ok(l.high > .7 && l.high < 1.5, String(l.high));
+  r.start(at(14, -4), Math.PI / 2, 4); assert.ok(go(r, 1.6, (t) => ({ pop: t < .01 ? 0 : null, flip: t > .45 && t < .47 ? 'tre' : null })).some((e) => e.what === 'fall' && e.why === 'flip'));
+});
+test('along the flat rail and off its end', () => { const r = new Ride(ground, park.rails); r.start(at(.2, -7.5), 0, 5.4); const all = go(r, 2.4, (t) => ({ pop: t < .01 ? .5 : null })), g = all.find((e) => e.what === 'grind'); assert.ok(g, all.map((e) => e.what).join()); assert.equal(g.rail, 'flat rail'); assert.ok(all.some((e) => e.what === 'ungrind' && e.t > .5)); assert.ok(!all.some((e) => e.what === 'fall')); });
+test('down the handrail beside the stairs', () => { const r = new Ride(ground, park.rails); r.start(at(-7.4, -3.7), 0, 3.4); r.p.y = park.top + DECK; const all = go(r, 2.4, (t) => ({ pop: Math.abs(t - .1) < .009 ? .3 : null })); assert.ok(all.some((e) => e.what === 'grind' && e.rail === 'handrail'), all.map((e) => e.what).join()); assert.ok(!all.some((e) => e.what === 'fall')); });
+test('fast against a wall you fall, slowly you only stop', () => { const r = new Ride(ground, park.rails); r.start(at(8, -6), Math.PI / 2, 6); assert.ok(go(r, 2).some((e) => e.what === 'fall' && e.why === 'wall')); r.start(at(8, -4), Math.PI / 2, 1.8); const all = go(r, 2); assert.ok(all.some((e) => e.what === 'bump')); assert.ok(!all.some((e) => e.what === 'fall')); });
+test('tricks in a row count together, falling loses them', () => { const c = new Combo(); c.add('Kickflip', 300); c.add('50-50', 200); assert.equal(c.worth, 1000); assert.equal(c.rest(.2), 0); assert.equal(c.rest(.5), 1000); assert.equal(c.total, 1000); c.add('Ollie', 100); c.clear(); assert.equal(c.rest(2), 0); assert.equal(c.best, 1000); });
+test('walking up is only possible where it is not too steep', () => { const p = { x: park.x - 8, y: park.top + 1.4, z: park.z + 19.6 }; park.hold(p); assert.ok(park.rise(p.x, p.z) < .9); const q = { x: park.x - 9, y: 0, z: park.z - 3 }; park.hold(q); assert.equal(q.z, park.z - 3); });

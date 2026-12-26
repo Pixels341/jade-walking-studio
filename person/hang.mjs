@@ -1,0 +1,12 @@
+// node person/hang.mjs in.vrm out.vrm   For a person whose points are stored in another pose than their joints at rest: after joints.mjs, the
+// in-between joints of the arms get the place and turn they really have in the stored pose (worked out by the app's own src/limbs.js).
+import fs from 'node:fs';import {pathToFileURL} from 'node:url';import {Object3D,Matrix4,Quaternion,Vector3} from 'three';import {Limbs} from '../src/limbs.js';
+export function hang(file,out){
+ const b=Buffer.from(fs.readFileSync(file)),n=b.readUInt32LE(12),j=JSON.parse(b.toString('utf8',20,20+n)),base=28+n,skin=j.skins[0],ac=j.accessors[skin.inverseBindMatrices],bv=j.bufferViews[ac.bufferView],at=base+(bv.byteOffset??0)+(ac.byteOffset??0);
+ const read=k=>new Matrix4().fromArray(Array.from({length:16},(_,i)=>b.readFloatLE(at+64*k+4*i))),nodes=j.nodes.map(x=>{const o=new Object3D();o.name=x.name??'';if(x.translation)o.position.fromArray(x.translation);if(x.rotation)o.quaternion.fromArray(x.rotation);return o});j.nodes.forEach((x,i)=>x.children?.forEach(c=>nodes[i].add(nodes[c])));const scene=new Object3D();for(const i of j.scenes[j.scene??0].nodes)scene.add(nodes[i]);
+ const H=j.extensions.VRMC_vrm.humanoid.humanBones,limbs=new Limbs({scene,humanoid:{getRawBoneNode:k=>H[k]?nodes[H[k].node]:null}});if(limbs.arms.length!==2)throw Error('no arm joints');
+ const kinds=/^(Arm|Leg) (Left|Right) /,turn=new Map();skin.joints.forEach((node,k)=>{if(!kinds.test(nodes[node].name))turn.set(nodes[node],new Quaternion().setFromRotationMatrix(read(k)).invert())});
+ const go=(o,q)=>{const w=turn.get(o);if(w)o.quaternion.copy(q).invert().multiply(w);const me=q.clone().multiply(o.quaternion);for(const c of o.children)go(c,me)};go(scene,new Quaternion());limbs.update();scene.updateMatrixWorld(true);
+ let worst=0,far=0,c=0;const p=new Vector3(),q=new Vector3();skin.joints.forEach((node,k)=>{const o=nodes[node],m=o.matrixWorld.clone().invert();if(kinds.test(o.name)&&o.name.startsWith('Arm')){m.elements.forEach((v,i)=>b.writeFloatLE(v,at+64*k+4*i));c++}else{p.setFromMatrixPosition(o.matrixWorld);q.setFromMatrixPosition(read(k).invert());const d=p.distanceTo(q);far=Math.max(far,d);worst=Math.max(worst,...m.elements.map((v,i)=>Math.abs(v-read(k).elements[i])))}});
+ fs.writeFileSync(out,b);return {changed:c,jointsOffByMm:+(far*1000).toFixed(3),twist:limbs.arms.map(m=>[m.twist,m.roll].map(v=>Math.round(v*57.3)))}}
+if(import.meta.url===pathToFileURL(process.argv[1]??'').href)console.log(process.argv[3],JSON.stringify(hang(process.argv[2],process.argv[3])));
